@@ -129,7 +129,7 @@ class VersionService extends BaseService<ClientVersion> {
   async getClientVersionMetasByGitHub(): Promise<Array<ClientVersion>> {
     return new Promise<Array<ClientVersion>>((resolve, reject) => {
       this._gitHubService
-        .getGithubRepoAllReleases("Buffer.from("ZmF0ZWRpZXIvZnJw", "base64").toString("utf8")")
+        .getGithubRepoAllReleases(Buffer.from("ZmF0ZWRpZXIvZnJw", "base64").toString("utf8"))
         .then(async (releases: Array<GithubRelease>) => {
           const versions: Array<ClientVersion> =
             await this.githubRelease2ClientVersion(releases);
