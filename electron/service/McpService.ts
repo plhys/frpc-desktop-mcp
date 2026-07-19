@@ -113,7 +113,21 @@ class McpService {
     // 默认收窄到用户文档目录，避免整盘裸奔
     fileRoot: "",
     scriptTimeout: 30,
-    allowedCommands: ["python", "node", "pip", "npm"],
+    // 编程运行时 + Windows 核心系统命令（避免云端只能读写文件）
+    allowedCommands: [
+      "python",
+      "node",
+      "pip",
+      "npm",
+      "cmd",
+      "powershell",
+      "where",
+      "echo",
+      "findstr",
+      "tasklist",
+      "systeminfo",
+      "timeout"
+    ],
     autoPublicExpose: true,
     remotePort: DEFAULT_REMOTE_PORT,
     publicHost: ""
@@ -439,7 +453,10 @@ class McpService {
   private _loadConfig(): void {
     try {
       if (fs.existsSync(this._configPath)) {
-        const data = fs.readFileSync(this._configPath, "utf-8");
+        // 兼容 PowerShell/编辑器写出的 UTF-8 BOM
+        const data = fs
+          .readFileSync(this._configPath, "utf-8")
+          .replace(/^\uFEFF/, "");
         const parsed = JSON.parse(data) || {};
         // 兼容旧配置字段名
         const legacyAuto = parsed["autoPublicExposeLegacy"];
@@ -542,17 +559,27 @@ class McpService {
     return true;
   }
 
+  private _normalizeCommandName(token: string): string {
+    const base = path.basename(token.trim()).toLowerCase();
+    // windows: python.exe / powershell.exe / foo.cmd -> bare name
+    return base
+      .replace(/\.exe$/i, "")
+      .replace(/\.cmd$/i, "")
+      .replace(/\.bat$/i, "")
+      .replace(/\.ps1$/i, "");
+  }
+
   private _isCommandAllowed(command: string): boolean {
     const raw = command.trim();
     if (!raw) return false;
 
     // strip surrounding quotes from first token
     const first = raw.split(/\s+/)[0].replace(/^["']|["']$/g, "");
-    const base = path.basename(first).toLowerCase();
-    // windows: python.exe -> python
-    const name = base.replace(/\.exe$/i, "").replace(/\.cmd$/i, "").replace(/\.bat$/i, "");
+    const name = this._normalizeCommandName(first);
 
-    return this._config.allowedCommands.some(c => c.toLowerCase() === name);
+    return this._config.allowedCommands.some(
+      c => this._normalizeCommandName(String(c)) === name
+    );
   }
 
   private _createMcpServer(): Server {
@@ -600,11 +627,16 @@ class McpService {
           },
           {
             name: "run_command",
-            description: "执行白名单内的系统命令",
+            description:
+              "执行白名单内的系统命令。Windows 可用 cmd/powershell/where/echo/findstr/tasklist/systeminfo/timeout，以及 python/node/pip/npm。复杂命令建议用 cmd /c ... 或 powershell -Command ...",
             inputSchema: {
               type: "object",
               properties: {
-                command: { type: "string", description: "要执行的命令" }
+                command: {
+                  type: "string",
+                  description:
+                    "要执行的命令（首个可执行名必须在 allowedCommands 白名单内）"
+                }
               },
               required: ["command"]
             }

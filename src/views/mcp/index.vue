@@ -229,7 +229,7 @@
                 default-first-option
                 collapse-tags
                 collapse-tags-tooltip
-                placeholder="选择或输入允许的命令名"
+                placeholder="选择或输入允许的命令名（首个可执行名）"
               >
                 <el-option label="python" value="python" />
                 <el-option label="node" value="node" />
@@ -238,6 +238,14 @@
                 <el-option label="git" value="git" />
                 <el-option label="pnpm" value="pnpm" />
                 <el-option label="yarn" value="yarn" />
+                <el-option label="cmd" value="cmd" />
+                <el-option label="powershell" value="powershell" />
+                <el-option label="where" value="where" />
+                <el-option label="echo" value="echo" />
+                <el-option label="findstr" value="findstr" />
+                <el-option label="tasklist" value="tasklist" />
+                <el-option label="systeminfo" value="systeminfo" />
+                <el-option label="timeout" value="timeout" />
               </el-select>
             </el-form-item>
 
@@ -367,7 +375,20 @@ const config = reactive<McpConfigForm>({
   token: "",
   fileRoot: "",
   scriptTimeout: 30,
-  allowedCommands: ["python", "node", "pip", "npm"],
+  allowedCommands: [
+    "python",
+    "node",
+    "pip",
+    "npm",
+    "cmd",
+    "powershell",
+    "where",
+    "echo",
+    "findstr",
+    "tasklist",
+    "systeminfo",
+    "timeout"
+  ],
   autoPublicExpose: true,
   remotePort: 18000,
   publicHost: ""
@@ -377,7 +398,10 @@ const tools = ref([
   { name: "read_file", description: "读取文件内容" },
   { name: "write_file", description: "写入文件内容" },
   { name: "list_directory", description: "列出目录内容" },
-  { name: "run_command", description: "执行白名单命令" },
+  {
+    name: "run_command",
+    description: "执行白名单命令（含 cmd/powershell 等）"
+  },
   { name: "screenshot", description: "截取主屏幕" }
 ]);
 
@@ -468,7 +492,20 @@ function applyConfig(data: Partial<McpConfigForm> | null | undefined) {
   config.scriptTimeout = Number(data.scriptTimeout) || 30;
   config.allowedCommands = Array.isArray(data.allowedCommands)
     ? data.allowedCommands.map(c => String(c))
-    : ["python", "node", "pip", "npm"];
+    : [
+        "python",
+        "node",
+        "pip",
+        "npm",
+        "cmd",
+        "powershell",
+        "where",
+        "echo",
+        "findstr",
+        "tasklist",
+        "systeminfo",
+        "timeout"
+      ];
   config.autoPublicExpose =
     data.autoPublicExpose === undefined ? true : !!data.autoPublicExpose;
   if (data.remotePort === undefined || data.remotePort === null) {
