@@ -1,6 +1,6 @@
 {
   "name": "cloud-to-local",
-  "version": "1.2.6",
+  "version": "1.2.7",
   "main": "dist-electron/main/index.js",
   "description": "cloud-to-Local: expose local MCP tools to cloud agents with auth and sandbox.",
   "repository": "github:plhys/cloud-to-Local",
