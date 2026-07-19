@@ -33,11 +33,17 @@ interface McpConfig {
   allowedCommands: string[];
   /** 启动 MCP 时自动创建/启用公网暴露代理 */
   autoPublicExpose: boolean;
-  /** 远程端口；0 表示与本地 MCP 端口相同 */
+  /**
+   * 公网映射端口（云端访问用）。
+   * 0 表示跟随本地 MCP 端口；默认 18000，避免很多服务端不允许 8000。
+   */
   remotePort: number;
   /** 公网主机覆盖；空则用配置页服务器地址 */
   publicHost: string;
 }
+
+/** 默认公网映射端口（与本机 MCP 端口解耦） */
+const DEFAULT_REMOTE_PORT = 18000;
 
 interface McpEndpoints {
   streamableHttp: string;
@@ -109,7 +115,7 @@ class McpService {
     scriptTimeout: 30,
     allowedCommands: ["python", "node", "pip", "npm"],
     autoPublicExpose: true,
-    remotePort: 0,
+    remotePort: DEFAULT_REMOTE_PORT,
     publicHost: ""
   };
   private _configPath: string;
@@ -395,7 +401,17 @@ class McpService {
           parsed.autoPublicExpose = !!legacyAuto;
           delete parsed["autoPublicExposeLegacy"];
         }
+        // 旧默认 remotePort=0 会把公网也映射成 8000，很多服务端不允许。
+        // 缺失或 0 时迁移到默认公网口 18000；显式填 0 仍表示“跟随本地”。
+        let migratedRemotePort = false;
+        if (parsed.remotePort === undefined || parsed.remotePort === null) {
+          parsed.remotePort = DEFAULT_REMOTE_PORT;
+          migratedRemotePort = true;
+        }
         this._config = { ...this._config, ...parsed };
+        if (migratedRemotePort) {
+          this._saveConfig();
+        }
       }
     } catch (e) {
       Logger.error("McpService._loadConfig", e as Error);
@@ -1032,7 +1048,7 @@ class McpService {
     }
     next.fileRoot = path.resolve(next.fileRoot.trim());
 
-    // remotePort: 0 表示跟随本地端口
+    // remotePort: 0=跟随本地端口；默认推荐 18000（公网口，不等于本机 MCP 口）
     const remotePortNum = Number(
       incoming.remotePort !== undefined
         ? incoming.remotePort
@@ -1043,7 +1059,9 @@ class McpService {
     }
     const rp = Math.floor(remotePortNum);
     if (rp !== 0 && (rp < 1 || rp > 65535)) {
-      throw new Error("远程端口范围 0 或 1-65535（0=与本地端口相同）");
+      throw new Error(
+        "远程端口范围 0 或 1-65535（0=与本地端口相同；推荐 18000）"
+      );
     }
     next.remotePort = rp;
 

@@ -27,17 +27,20 @@
 
 ## 30 秒上手
 
-1. 启动应用，打开 **MCP Server** 页  
-2. 设置 **Token**、收窄 **文件根目录**、确认允许命令  
-3. 打开 **自动公网暴露**（默认开）→ **保存配置** → **启动 Server**  
-4. 确认状态为「运行中」，并出现 **云端地址**  
-5. 云端客户端填：
+**两个端口别混：** 本机 MCP 默认 `8000`；云端访问默认公网口 **`18000`**。云端不要填 8000。
+
+1. 启动应用，首页先连上外网通道  
+2. 打开 **MCP Server** 页  
+3. 设置 **Token**、收窄 **文件根目录**、确认允许命令  
+4. 本机端口 `8000`，**公网端口 `18000`**，自动公网暴露开启 → **保存** → **启动**  
+5. 确认「运行中」，云端地址端口是 **18000**  
+6. 云端客户端填：
 
 ```json
 {
   "mcpServers": {
     "cloud-to-local": {
-      "url": "http://PUBLIC_HOST:REMOTE_PORT/mcp",
+      "url": "http://PUBLIC_HOST:18000/mcp",
       "headers": {
         "Authorization": "Bearer YOUR_TOKEN"
       }
@@ -46,8 +49,10 @@
 }
 ```
 
+服务器至少放行：控制口 `7000` + 公网业务口 `18000`。
+
 更细的接入步骤见 [docs/云端MCP接入教程.md](docs/云端MCP接入教程.md)。  
-Skill 包：`docs/cloud-to-local.zip`（可装到 WorkBuddy 等客户端）。
+Skill：`docs/cloud-to-local/`（可装到 WorkBuddy 等客户端）。
 
 ---
 

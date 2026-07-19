@@ -14,7 +14,7 @@
 
           <div class="status-row">
             <el-descriptions :column="2" border size="small" class="status-desc">
-              <el-descriptions-item label="端口">{{ status.port }}</el-descriptions-item>
+              <el-descriptions-item label="本机端口">{{ status.port }}</el-descriptions-item>
               <el-descriptions-item label="连接数">{{ status.connections }}</el-descriptions-item>
               <el-descriptions-item label="请求数">{{ status.totalRequests }}</el-descriptions-item>
               <el-descriptions-item label="运行时间">{{ uptime }}</el-descriptions-item>
@@ -26,8 +26,12 @@
                   {{ exposeStateText }}
                 </el-tag>
               </el-descriptions-item>
-              <el-descriptions-item label="远程端口">
-                {{ status.expose.remotePort || (config.remotePort || config.port) || "-" }}
+              <el-descriptions-item label="公网端口">
+                {{
+                  status.expose.remotePort ||
+                  (config.remotePort > 0 ? config.remotePort : config.port) ||
+                  "-"
+                }}
               </el-descriptions-item>
             </el-descriptions>
 
@@ -91,9 +95,11 @@
               </div>
             </template>
             <div class="ep-hint">
-              启动 MCP 会自动创建/启用代理
-              <code>mcp-auto-expose</code>（TCP：本机端口 → 远程端口）。
-              云端用公网地址 + Token。新客户端优先
+              本机端口只给本机用；云端必须用「云端地址」里的公网端口。
+              启动 MCP 会自动创建
+              <code>mcp-auto-expose</code>
+              （TCP：本机端口 → 公网端口，默认 8000→18000）。
+              云端填公网 URL + Token。新客户端优先
               <code>/mcp</code>；旧客户端用 <code>/sse</code>。
               Header：<code>Authorization: Bearer &lt;token&gt;</code>
             </div>
@@ -129,7 +135,7 @@
             class="mcp-form"
             @submit.prevent
           >
-            <el-form-item label="监听端口" prop="port">
+            <el-form-item label="本机端口" prop="port">
               <div class="field-line">
                 <el-input-number
                   v-model="config.port"
@@ -138,18 +144,18 @@
                   controls-position="right"
                   class="field-number"
                 />
-                <span class="form-tip">运行中改端口需重启 Server</span>
+                <span class="form-tip">本机 MCP 监听口，默认 8000；云端不直连这个口</span>
               </div>
             </el-form-item>
 
             <el-form-item label="自动公网暴露">
               <div class="field-line">
                 <el-switch v-model="config.autoPublicExpose" />
-                <span class="form-tip">开：启动 MCP 时自动创建公网暴露规则</span>
+                <span class="form-tip">开：启动 MCP 时自动映射公网口</span>
               </div>
             </el-form-item>
 
-            <el-form-item label="远程端口" prop="remotePort">
+            <el-form-item label="公网端口" prop="remotePort">
               <div class="field-line">
                 <el-input-number
                   v-model="config.remotePort"
@@ -158,7 +164,9 @@
                   controls-position="right"
                   class="field-number"
                 />
-                <span class="form-tip">0 = 与本地端口相同；服务端需放行该端口</span>
+                <span class="form-tip">
+                  云端访问口，默认 18000；0=跟本机端口相同。服务端要放行这个口
+                </span>
               </div>
             </el-form-item>
 
@@ -353,7 +361,7 @@ const config = reactive<McpConfigForm>({
   scriptTimeout: 30,
   allowedCommands: ["python", "node", "pip", "npm"],
   autoPublicExpose: true,
-  remotePort: 0,
+  remotePort: 18000,
   publicHost: ""
 });
 
@@ -455,10 +463,12 @@ function applyConfig(data: Partial<McpConfigForm> | null | undefined) {
     : ["python", "node", "pip", "npm"];
   config.autoPublicExpose =
     data.autoPublicExpose === undefined ? true : !!data.autoPublicExpose;
-  config.remotePort =
-    data.remotePort === undefined || data.remotePort === null
-      ? 0
-      : Number(data.remotePort) || 0;
+  if (data.remotePort === undefined || data.remotePort === null) {
+    config.remotePort = 18000;
+  } else {
+    const rp = Number(data.remotePort);
+    config.remotePort = Number.isFinite(rp) ? Math.floor(rp) : 18000;
+  }
   config.publicHost =
     data.publicHost == null ? "" : String(data.publicHost);
 }
