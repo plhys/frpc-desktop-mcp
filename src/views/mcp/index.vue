@@ -1,0 +1,877 @@
+<template>
+  <div class="main">
+    <breadcrumb />
+    <div class="app-container-breadcrumb">
+      <div class="mcp-stack">
+        <!-- 状态和控制 -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">MCP Server</span>
+            <el-tag :type="status.running ? 'success' : 'danger'" size="large">
+              {{ status.running ? "运行中" : "已停止" }}
+            </el-tag>
+          </div>
+
+          <div class="status-row">
+            <el-descriptions :column="2" border size="small" class="status-desc">
+              <el-descriptions-item label="端口">{{ status.port }}</el-descriptions-item>
+              <el-descriptions-item label="连接数">{{ status.connections }}</el-descriptions-item>
+              <el-descriptions-item label="请求数">{{ status.totalRequests }}</el-descriptions-item>
+              <el-descriptions-item label="运行时间">{{ uptime }}</el-descriptions-item>
+              <el-descriptions-item label="公网暴露">
+                <el-tag
+                  size="small"
+                  :type="status.expose.ready ? 'success' : status.running && config.autoPublicExpose ? 'warning' : 'info'"
+                >
+                  {{ exposeStateText }}
+                </el-tag>
+              </el-descriptions-item>
+              <el-descriptions-item label="远程端口">
+                {{ status.expose.remotePort || (config.remotePort || config.port) || "-" }}
+              </el-descriptions-item>
+            </el-descriptions>
+
+            <div class="action-col">
+              <el-button
+                type="primary"
+                size="large"
+                :disabled="status.running"
+                :loading="starting"
+                @click="startServer"
+              >
+                启动 Server
+              </el-button>
+              <el-button
+                type="danger"
+                size="large"
+                :disabled="!status.running"
+                :loading="stopping"
+                @click="stopServer"
+              >
+                停止 Server
+              </el-button>
+            </div>
+          </div>
+
+          <div v-if="status.running" class="endpoints">
+            <div class="ep-title">本机地址</div>
+            <div v-if="status.endpoints" class="ep-item">
+              <span class="ep-label">Streamable HTTP</span>
+              <code class="ep-code">{{ status.endpoints.streamableHttp }}</code>
+              <el-button link type="primary" @click="copyText(status.endpoints.streamableHttp)">
+                复制
+              </el-button>
+            </div>
+
+            <div class="ep-title ep-title-gap">云端地址</div>
+            <div class="expose-msg">{{ status.expose.message || "等待状态..." }}</div>
+            <template v-if="status.expose.endpoints">
+              <div class="ep-item">
+                <span class="ep-label">云端 /mcp</span>
+                <code class="ep-code">{{ status.expose.endpoints.streamableHttp }}</code>
+                <el-button
+                  link
+                  type="primary"
+                  @click="copyText(status.expose.endpoints.streamableHttp)"
+                >
+                  复制
+                </el-button>
+              </div>
+              <div class="ep-item">
+                <span class="ep-label">云端 /sse</span>
+                <code class="ep-code">{{ status.expose.endpoints.sse }}</code>
+                <el-button link type="primary" @click="copyText(status.expose.endpoints.sse)">
+                  复制
+                </el-button>
+              </div>
+              <div class="ep-item">
+                <el-button size="small" @click="copyCloudClientConfig">
+                  复制云端客户端配置
+                </el-button>
+              </div>
+            </template>
+            <div class="ep-hint">
+              启动 MCP 会自动创建/启用代理
+              <code>mcp-auto-expose</code>（TCP：本机端口 → 远程端口）。
+              云端用公网地址 + Token。新客户端优先
+              <code>/mcp</code>；旧客户端用 <code>/sse</code>。
+              Header：<code>Authorization: Bearer &lt;token&gt;</code>
+            </div>
+          </div>
+        </div>
+
+        <!-- 工具列表 -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">可用工具</span>
+            <el-tag type="info">{{ tools.length }} 个</el-tag>
+          </div>
+          <div class="tools-grid">
+            <div v-for="tool in tools" :key="tool.name" class="tool-item">
+              <div class="tool-name">{{ tool.name }}</div>
+              <div class="tool-desc">{{ tool.description }}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 配置 -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">MCP 配置</span>
+          </div>
+
+          <el-form
+            ref="formRef"
+            :model="config"
+            :rules="rules"
+            label-width="110px"
+            label-position="right"
+            class="mcp-form"
+            @submit.prevent
+          >
+            <el-form-item label="监听端口" prop="port">
+              <div class="field-line">
+                <el-input-number
+                  v-model="config.port"
+                  :min="1024"
+                  :max="65535"
+                  controls-position="right"
+                  class="field-number"
+                />
+                <span class="form-tip">运行中改端口需重启 Server</span>
+              </div>
+            </el-form-item>
+
+            <el-form-item label="自动公网暴露">
+              <div class="field-line">
+                <el-switch v-model="config.autoPublicExpose" />
+                <span class="form-tip">开：启动 MCP 时自动创建公网暴露规则</span>
+              </div>
+            </el-form-item>
+
+            <el-form-item label="远程端口" prop="remotePort">
+              <div class="field-line">
+                <el-input-number
+                  v-model="config.remotePort"
+                  :min="0"
+                  :max="65535"
+                  controls-position="right"
+                  class="field-number"
+                />
+                <span class="form-tip">0 = 与本地端口相同；服务端需放行该端口</span>
+              </div>
+            </el-form-item>
+
+            <el-form-item label="公网主机">
+              <el-input
+                v-model="config.publicHost"
+                class="field-full"
+                placeholder="留空则用配置页的服务器地址；也可填域名"
+                clearable
+              />
+            </el-form-item>
+
+            <el-form-item label="鉴权 Token" prop="token">
+              <el-input
+                v-model="config.token"
+                class="field-full"
+                placeholder="云端接入强烈建议设置 Token"
+                show-password
+                clearable
+              />
+            </el-form-item>
+
+            <el-form-item label="文件根目录" prop="fileRoot">
+              <el-input
+                v-model="config.fileRoot"
+                class="field-full"
+                placeholder="限制文件读写范围，例如工作目录路径，不要整盘"
+                clearable
+              />
+            </el-form-item>
+
+            <el-form-item label="脚本超时" prop="scriptTimeout">
+              <div class="field-line">
+                <el-input-number
+                  v-model="config.scriptTimeout"
+                  :min="1"
+                  :max="300"
+                  controls-position="right"
+                  class="field-number"
+                />
+                <span class="form-tip">秒（run_command 超时时间）</span>
+              </div>
+            </el-form-item>
+
+            <el-form-item label="允许命令" prop="allowedCommands">
+              <el-select
+                v-model="config.allowedCommands"
+                class="field-full"
+                multiple
+                filterable
+                allow-create
+                default-first-option
+                collapse-tags
+                collapse-tags-tooltip
+                placeholder="选择或输入允许的命令名"
+              >
+                <el-option label="python" value="python" />
+                <el-option label="node" value="node" />
+                <el-option label="pip" value="pip" />
+                <el-option label="npm" value="npm" />
+                <el-option label="git" value="git" />
+                <el-option label="pnpm" value="pnpm" />
+                <el-option label="yarn" value="yarn" />
+              </el-select>
+            </el-form-item>
+
+            <el-form-item>
+              <el-button type="primary" :loading="saving" @click="saveConfig">
+                保存配置
+              </el-button>
+              <el-button :disabled="saving" @click="loadConfig">重新加载</el-button>
+            </el-form-item>
+          </el-form>
+        </div>
+
+        <!-- 运行日志 -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">运行日志</span>
+            <el-tag type="info" size="small">{{ (status.logs || []).length }} 条</el-tag>
+          </div>
+          <div class="log-box">
+            <div
+              v-for="(log, idx) in displayLogs"
+              :key="idx"
+              class="log-line"
+              :class="'lv-' + log.level"
+            >
+              <span class="log-time">{{ log.time }}</span>
+              <span class="log-level">{{ log.level }}</span>
+              <span class="log-msg">{{ log.message }}</span>
+            </div>
+            <div v-if="displayLogs.length === 0" class="log-empty">暂无日志</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script lang="ts" setup>
+import Breadcrumb from "@/layout/compoenets/Breadcrumb.vue";
+import { on, removeRouterListeners, send } from "@/utils/ipcUtils";
+import { useDebounceFn } from "@vueuse/core";
+import type { FormInstance, FormRules } from "element-plus";
+import { ElMessage } from "element-plus";
+import {
+  computed,
+  defineComponent,
+  onMounted,
+  onUnmounted,
+  reactive,
+  ref
+} from "vue";
+import { ipcRouters } from "../../../electron/core/IpcRouter";
+
+defineComponent({
+  name: "Mcp"
+});
+
+type McpEndpoints = {
+  streamableHttp: string;
+  sse: string;
+  messages: string;
+};
+
+type McpConfigForm = {
+  enabled: boolean;
+  port: number;
+  token: string;
+  fileRoot: string;
+  scriptTimeout: number;
+  allowedCommands: string[];
+  autoPublicExpose: boolean;
+  remotePort: number;
+  publicHost: string;
+};
+
+type McpExposeView = {
+  autoExpose: boolean;
+  proxyName: string;
+  proxyId: string | null;
+  remotePort: number | null;
+  publicHost: string | null;
+  tunnelRunning: boolean;
+  ready: boolean;
+  message: string;
+  endpoints: McpEndpoints | null;
+};
+
+type McpStatusView = {
+  running: boolean;
+  port: number;
+  connections: number;
+  totalRequests: number;
+  startTime: number | null;
+  logs: Array<{ time: string; level: string; message: string }>;
+  endpoints: McpEndpoints | null;
+  expose: McpExposeView;
+};
+
+const formRef = ref<FormInstance>();
+
+const emptyExpose = (): McpExposeView => ({
+  autoExpose: true,
+  proxyName: "mcp-auto-expose",
+  proxyId: null,
+  remotePort: null,
+  publicHost: null,
+  tunnelRunning: false,
+  ready: false,
+  message: "未启动",
+  endpoints: null
+});
+
+const status = ref<McpStatusView>({
+  running: false,
+  port: 8000,
+  connections: 0,
+  totalRequests: 0,
+  startTime: null,
+  logs: [],
+  endpoints: null,
+  expose: emptyExpose()
+});
+
+const config = reactive<McpConfigForm>({
+  enabled: false,
+  port: 8000,
+  token: "",
+  fileRoot: "",
+  scriptTimeout: 30,
+  allowedCommands: ["python", "node", "pip", "npm"],
+  autoPublicExpose: true,
+  remotePort: 0,
+  publicHost: ""
+});
+
+const tools = ref([
+  { name: "read_file", description: "读取文件内容" },
+  { name: "write_file", description: "写入文件内容" },
+  { name: "list_directory", description: "列出目录内容" },
+  { name: "run_command", description: "执行白名单命令" },
+  { name: "screenshot", description: "截取主屏幕" }
+]);
+
+const starting = ref(false);
+const stopping = ref(false);
+const saving = ref(false);
+
+const rules = reactive<FormRules<McpConfigForm>>({
+  port: [
+    {
+      required: true,
+      message: "请填写端口",
+      trigger: "change"
+    }
+  ],
+  fileRoot: [
+    {
+      required: true,
+      message: "请填写文件根目录",
+      trigger: "blur"
+    }
+  ],
+  scriptTimeout: [
+    {
+      required: true,
+      message: "请填写超时时间",
+      trigger: "change"
+    }
+  ],
+  allowedCommands: [
+    {
+      type: "array",
+      required: true,
+      message: "至少保留一个允许命令",
+      trigger: "change"
+    }
+  ]
+});
+
+const uptime = computed(() => {
+  if (!status.value.startTime) return "-";
+  const diff = (Date.now() - status.value.startTime) / 1000;
+  const h = Math.floor(diff / 3600);
+  const m = Math.floor((diff % 3600) / 60);
+  const s = Math.floor(diff % 60);
+  return `${h}h ${m}m ${s}s`;
+});
+
+const displayLogs = computed(() => {
+  const logs = status.value.logs || [];
+  return logs.slice().reverse().slice(0, 80);
+});
+
+const exposeStateText = computed(() => {
+  if (!config.autoPublicExpose) return "已关闭";
+  if (!status.value.running) return "未启动";
+  if (status.value.expose.ready) return "已就绪";
+  if (status.value.expose.tunnelRunning) return "同步中";
+  return "等待外网通道";
+});
+
+let statusInterval: number | undefined;
+let saveTimer: number | undefined;
+
+function plainConfigPayload(): McpConfigForm {
+  // 必须是纯对象，不能直接塞 Vue Proxy 进 IPC
+  return {
+    enabled: !!config.enabled,
+    port: Number(config.port) || 8000,
+    token: String(config.token ?? ""),
+    fileRoot: String(config.fileRoot ?? ""),
+    scriptTimeout: Number(config.scriptTimeout) || 30,
+    allowedCommands: Array.isArray(config.allowedCommands)
+      ? config.allowedCommands.map(c => String(c)).filter(Boolean)
+      : [],
+    autoPublicExpose: !!config.autoPublicExpose,
+    remotePort: Number(config.remotePort) || 0,
+    publicHost: String(config.publicHost ?? "").trim()
+  };
+}
+
+function applyConfig(data: Partial<McpConfigForm> | null | undefined) {
+  if (!data || typeof data !== "object") return;
+  config.enabled = !!data.enabled;
+  config.port = Number(data.port) || 8000;
+  config.token = data.token == null ? "" : String(data.token);
+  config.fileRoot = data.fileRoot ? String(data.fileRoot) : "";
+  config.scriptTimeout = Number(data.scriptTimeout) || 30;
+  config.allowedCommands = Array.isArray(data.allowedCommands)
+    ? data.allowedCommands.map(c => String(c))
+    : ["python", "node", "pip", "npm"];
+  config.autoPublicExpose =
+    data.autoPublicExpose === undefined ? true : !!data.autoPublicExpose;
+  config.remotePort =
+    data.remotePort === undefined || data.remotePort === null
+      ? 0
+      : Number(data.remotePort) || 0;
+  config.publicHost =
+    data.publicHost == null ? "" : String(data.publicHost);
+}
+
+function clearSaveTimer() {
+  if (saveTimer) {
+    window.clearTimeout(saveTimer);
+    saveTimer = undefined;
+  }
+}
+
+function copyText(text: string) {
+  navigator.clipboard
+    .writeText(text)
+    .then(() => ElMessage.success("已复制"))
+    .catch(() => ElMessage.error("复制失败"));
+}
+
+function copyCloudClientConfig() {
+  const url = status.value.expose.endpoints?.streamableHttp;
+  if (!url) {
+    ElMessage.warning("还没有公网地址，请先启动 MCP 并确保外网通道已连接");
+    return;
+  }
+  const token = String(config.token || "").trim();
+  const payload: Record<string, any> = {
+    mcpServers: {
+      "cloud-to-local": {
+        url,
+        ...(token
+          ? {
+              headers: {
+                Authorization: `Bearer ${token}`
+              }
+            }
+          : {})
+      }
+    }
+  };
+  copyText(JSON.stringify(payload, null, 2));
+}
+
+function loadStatus() {
+  send(ipcRouters.MCP.getStatus);
+}
+
+function loadConfig() {
+  send(ipcRouters.MCP.getConfig);
+}
+
+function startServer() {
+  starting.value = true;
+  send(ipcRouters.MCP.start);
+}
+
+function stopServer() {
+  stopping.value = true;
+  send(ipcRouters.MCP.stop);
+}
+
+const saveConfig = useDebounceFn(() => {
+  if (!formRef.value) {
+    doSave();
+    return;
+  }
+  formRef.value.validate(valid => {
+    if (!valid) {
+      ElMessage.warning("请先完善配置项");
+      return;
+    }
+    doSave();
+  });
+}, 200);
+
+function doSave() {
+  if (saving.value) return;
+  saving.value = true;
+  clearSaveTimer();
+  saveTimer = window.setTimeout(() => {
+    if (saving.value) {
+      saving.value = false;
+      ElMessage.error("保存超时，请重试");
+    }
+  }, 8000);
+
+  try {
+    send(ipcRouters.MCP.updateConfig, plainConfigPayload());
+  } catch (err) {
+    clearSaveTimer();
+    saving.value = false;
+    ElMessage.error(`保存失败: ${(err as Error).message || "IPC 发送异常"}`);
+  }
+}
+
+onMounted(() => {
+  on(ipcRouters.MCP.getStatus, (data: McpStatusView) => {
+    if (data) {
+      status.value = {
+        running: !!data.running,
+        port: Number(data.port) || 8000,
+        connections: Number(data.connections) || 0,
+        totalRequests: Number(data.totalRequests) || 0,
+        startTime: data.startTime ?? null,
+        logs: Array.isArray(data.logs) ? data.logs : [],
+        endpoints: data.endpoints || null,
+        expose: {
+          ...emptyExpose(),
+          ...(data.expose || {}),
+          endpoints: data.expose?.endpoints || null
+        }
+      };
+    }
+  });
+
+  on(ipcRouters.MCP.getConfig, (data: Partial<McpConfigForm>) => {
+    applyConfig(data);
+  });
+
+  on(
+    ipcRouters.MCP.start,
+    () => {
+      starting.value = false;
+      ElMessage.success("MCP Server 已启动（已尝试自动公网暴露）");
+      loadStatus();
+    },
+    (_biz, message) => {
+      starting.value = false;
+      ElMessage.error(message || "启动失败");
+      loadStatus();
+    }
+  );
+
+  on(
+    ipcRouters.MCP.stop,
+    () => {
+      stopping.value = false;
+      ElMessage.success("MCP Server 已停止");
+      loadStatus();
+    },
+    (_biz, message) => {
+      stopping.value = false;
+      ElMessage.error(message || "停止失败");
+      loadStatus();
+    }
+  );
+
+  on(
+    ipcRouters.MCP.updateConfig,
+    () => {
+      clearSaveTimer();
+      saving.value = false;
+      ElMessage.success("配置已保存");
+      loadConfig();
+      loadStatus();
+    },
+    (_biz, message) => {
+      clearSaveTimer();
+      saving.value = false;
+      ElMessage.error(message || "保存失败");
+    }
+  );
+
+  loadStatus();
+  loadConfig();
+  statusInterval = window.setInterval(loadStatus, 2000);
+});
+
+onUnmounted(() => {
+  if (statusInterval) clearInterval(statusInterval);
+  clearSaveTimer();
+  removeRouterListeners(ipcRouters.MCP.getStatus);
+  removeRouterListeners(ipcRouters.MCP.getConfig);
+  removeRouterListeners(ipcRouters.MCP.start);
+  removeRouterListeners(ipcRouters.MCP.stop);
+  removeRouterListeners(ipcRouters.MCP.updateConfig);
+});
+</script>
+
+<style scoped>
+.mcp-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-right: 4px;
+  padding-bottom: 24px;
+}
+
+.panel {
+  width: 100%;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  padding: 16px 18px;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.panel-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #303133;
+}
+
+.status-row {
+  display: flex;
+  align-items: stretch;
+  gap: 20px;
+}
+
+.status-desc {
+  flex: 1;
+  min-width: 0;
+}
+
+.action-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  min-width: 140px;
+}
+
+.action-col :deep(.el-button) {
+  margin: 0;
+  width: 100%;
+}
+
+.endpoints {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #ebeef5;
+}
+
+.ep-title {
+  font-weight: 600;
+  margin-bottom: 10px;
+  color: #303133;
+}
+
+.ep-title-gap {
+  margin-top: 14px;
+}
+
+.expose-msg {
+  font-size: 12px;
+  color: #606266;
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+
+.ep-item {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.ep-label {
+  color: #909399;
+}
+
+.ep-code {
+  display: block;
+  min-width: 0;
+  background: #f5f7fa;
+  color: #303133;
+  border: 1px solid #e4e7ed;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  word-break: break-all;
+}
+
+.ep-hint {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #909399;
+  line-height: 1.6;
+}
+
+.ep-hint code {
+  background: #f0f2f5;
+  color: #5f3bb0;
+  padding: 0 4px;
+  border-radius: 3px;
+}
+
+.tools-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.tool-item {
+  background: #f8f9fb;
+  border: 1px solid #ebeef5;
+  border-radius: 8px;
+  padding: 14px 12px;
+  text-align: center;
+}
+
+.tool-name {
+  font-weight: 700;
+  color: #5f3bb0;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.tool-desc {
+  color: #909399;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.mcp-form {
+  max-width: 720px;
+}
+
+.field-full {
+  width: 100%;
+}
+
+.field-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.field-number {
+  width: 180px;
+}
+
+.form-tip {
+  color: #909399;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.log-box {
+  max-height: 260px;
+  overflow-y: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  background: #1f1f1f;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.log-line {
+  display: grid;
+  grid-template-columns: 72px 72px minmax(0, 1fr);
+  gap: 8px;
+  padding: 2px 0;
+  line-height: 1.55;
+  color: #c0c4cc;
+}
+
+.log-time {
+  color: #6b7280;
+}
+
+.log-level {
+  font-weight: 700;
+}
+
+.lv-INFO .log-level {
+  color: #79bbff;
+}
+.lv-SUCCESS .log-level {
+  color: #67c23a;
+}
+.lv-WARNING .log-level {
+  color: #e6a23c;
+}
+.lv-ERROR .log-level {
+  color: #f56c6c;
+}
+
+.log-msg {
+  word-break: break-all;
+}
+
+.log-empty {
+  color: #6b7280;
+  text-align: center;
+  padding: 20px 0;
+}
+
+@media (max-width: 900px) {
+  .status-row {
+    flex-direction: column;
+  }
+
+  .action-col {
+    flex-direction: row;
+    width: 100%;
+  }
+
+  .action-col :deep(.el-button) {
+    flex: 1;
+  }
+
+  .ep-item {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

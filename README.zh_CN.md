@@ -1,0 +1,76 @@
+# cloud-to-Local
+
+**让云端智能体安全地操作你的本机。**
+
+云端 Agent 本来访问不到你的电脑。`cloud-to-Local` 在本机运行 **MCP Server**，把文件读写、目录浏览、白名单命令、截屏等能力以标准 MCP 接口提供出去；云端只需 URL + Token。
+
+仓库：https://github.com/plhys/cloud-to-Local
+
+---
+
+## 项目特色
+
+| 特色 | 说明 |
+|---|---|
+| **标准 MCP** | Streamable HTTP（`/mcp`）+ 兼容旧客户端 SSE（`/sse`） |
+| **云端即连** | 启动后直接给云端地址，支持一键复制客户端配置 |
+| **自动公网暴露** | 启动 MCP 时自动挂载本机暴露规则，免手搓 |
+| **鉴权边界** | Token、`fileRoot` 沙箱、命令白名单、超时控制 |
+| **本机工具** | 读/写文件、列目录、跑白名单命令、截屏 |
+| **可视化** | 状态、配置、日志、启停全在桌面端完成 |
+| **跨平台** | Windows / macOS / Linux |
+
+> 本机 Agent **不需要**再套一层 MCP 调自己。  
+> 这是给 **云端 / 远程智能体** 用的。连上后工具由 `list_tools` 自动发现。
+
+---
+
+## 快速开始
+
+1. 打开应用 → **MCP Server**  
+2. 设 Token、收窄文件根目录、确认允许命令  
+3. 保持「自动公网暴露」开启 → 保存 → 启动  
+4. 看到「运行中」和 **云端地址**  
+5. 云端粘贴：
+
+```json
+{
+  "mcpServers": {
+    "cloud-to-local": {
+      "url": "http://公网主机:远程端口/mcp",
+      "headers": {
+        "Authorization": "Bearer 你的Token"
+      }
+    }
+  }
+}
+```
+
+详细教程：[docs/云端MCP接入教程.md](docs/云端MCP接入教程.md)  
+Skill 包：`docs/cloud-to-local.zip`
+
+---
+
+## 安全
+
+1. 公网场景 **Token 必填**  
+2. `fileRoot` 不要整盘  
+3. 命令白名单尽量短  
+4. 不用就停掉 Server  
+5. 尽量 HTTPS，避免 Token 明文  
+
+---
+
+## 开发
+
+```bash
+npm install
+env -u ELECTRON_RUN_AS_NODE npm run dev
+npm run build
+```
+
+---
+
+## License
+
+[MIT](LICENSE)
