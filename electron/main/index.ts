@@ -74,15 +74,72 @@ class CloudToLocalApp {
         `Log Level : ${(await serverService.getLoggerLevel()) || "info"}`
       ].join("\n")
     );
-    if (await serverService.isAutoConnectOnStartup()) {
+    // 配置启用时自动拉起 MCP；若开了自动公网暴露，一并拉起外网通道
+    try {
+      const mcpService: McpService = BeanFactory.getBean("mcpService");
       const tunnelProcessService: TunnelProcessService =
         BeanFactory.getBean("tunnelProcessService");
-      tunnelProcessService.startTunnelProcess().then(() => {
-        Logger.info(
-          `CloudToLocalApp.initializeWindow`,
-          `AutoConnectOnStartup Completed.`
-        );
-      });
+      const mcpConfig = mcpService.getConfig();
+      const shouldAutoConnectTunnel =
+        (await serverService.isAutoConnectOnStartup()) ||
+        !!(mcpConfig.enabled && mcpConfig.autoPublicExpose);
+
+      const startMcpIfNeeded = async () => {
+        if (mcpConfig.enabled && !mcpService.getStatus().running) {
+          await mcpService.start();
+          Logger.info(
+            `CloudToLocalApp.initializeWindow`,
+            `MCP auto-start completed on 127.0.0.1:${mcpConfig.port}`
+          );
+        }
+      };
+
+      if (shouldAutoConnectTunnel && !tunnelProcessService.isRunning()) {
+        // 先起 MCP，再连外网，避免映射时本机口还没起来
+        startMcpIfNeeded()
+          .catch((err: Error) => {
+            Logger.error(
+              `CloudToLocalApp.initializeWindow MCP auto-start failed`,
+              err
+            );
+          })
+          .finally(() => {
+            tunnelProcessService
+              .startTunnelProcess()
+              .then(() => {
+                Logger.info(
+                  `CloudToLocalApp.initializeWindow`,
+                  `Auto tunnel connect completed.`
+                );
+              })
+              .catch((err: Error) => {
+                Logger.error(
+                  `CloudToLocalApp.initializeWindow tunnel auto-start failed`,
+                  err
+                );
+              });
+          });
+      } else {
+        startMcpIfNeeded().catch((err: Error) => {
+          Logger.error(
+            `CloudToLocalApp.initializeWindow MCP auto-start failed`,
+            err
+          );
+        });
+        if (await serverService.isAutoConnectOnStartup()) {
+          tunnelProcessService.startTunnelProcess().then(() => {
+            Logger.info(
+              `CloudToLocalApp.initializeWindow`,
+              `AutoConnectOnStartup Completed.`
+            );
+          });
+        }
+      }
+    } catch (err) {
+      Logger.error(
+        `CloudToLocalApp.initializeWindow auto-start setup`,
+        err as Error
+      );
     }
 
     this._win = new BrowserWindow({
