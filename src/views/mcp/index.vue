@@ -95,12 +95,13 @@
               </div>
             </template>
             <div class="ep-hint">
-              本机端口只给本机用；云端必须用「云端地址」里的公网端口。
+              本机端口只给本机用。有域名时云端填
+              <code>https://域名/mcp</code>；
+              无域名时用
+              <code>http://IP:公网端口/mcp</code>。
               启动 MCP 会自动创建
               <code>mcp-auto-expose</code>
-              （TCP：本机端口 → 公网端口，默认 8000→18000）。
-              云端填公网 URL + Token。新客户端优先
-              <code>/mcp</code>；旧客户端用 <code>/sse</code>。
+              （本机 8000 → 服务器 18000，再由 Nginx 反代到域名 443）。
               Header：<code>Authorization: Bearer &lt;token&gt;</code>
             </div>
           </div>
@@ -171,12 +172,19 @@
             </el-form-item>
 
             <el-form-item label="公网主机">
-              <el-input
-                v-model="config.publicHost"
-                class="field-full"
-                placeholder="留空则用配置页的服务器地址；也可填域名"
-                clearable
-              />
+              <div class="field-stack">
+                <el-input
+                  v-model="config.publicHost"
+                  class="field-full"
+                  placeholder="推荐：https://你的域名  或留空用服务器 IP"
+                  clearable
+                />
+                <span class="form-tip">
+                  有域名 HTTPS 时填完整地址，例如
+                  <code>https://cloudtolocal.ideasir.com</code>
+                  （不要只填域名再拼 18000）。映射端口仍用上面的「公网端口」。
+                </span>
+              </div>
             </el-form-item>
 
             <el-form-item label="鉴权 Token" prop="token">
@@ -806,6 +814,13 @@ onUnmounted(() => {
   flex-wrap: wrap;
 }
 
+.field-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
 .field-number {
   width: 180px;
 }
@@ -814,6 +829,10 @@ onUnmounted(() => {
   color: #909399;
   font-size: 12px;
   line-height: 1.4;
+}
+
+.form-tip code {
+  font-size: 12px;
 }
 
 .log-box {

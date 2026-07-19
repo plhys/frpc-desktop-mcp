@@ -164,8 +164,53 @@ class McpService {
     return this._config.port;
   }
 
+  /**
+   * 公网访问展示名：
+   * - https://domain 直接用 origin（不再拼 :18000）
+   * - 裸 IP/主机 仍显示 host:remotePort
+   */
+  private _publicAccessLabel(host: string, port: number): string {
+    const raw = (host || "").trim();
+    if (!raw) return `:${port}`;
+    if (/^https?:\/\//i.test(raw)) {
+      try {
+        return new URL(raw).origin;
+      } catch {
+        return raw.replace(/\/+$/, "");
+      }
+    }
+    return `${raw}:${port}`;
+  }
+
+  /**
+   * 生成 MCP 端点。
+   * publicHost 支持：
+   * - `https://cloudtolocal.ideasir.com`（域名 HTTPS，推荐）
+   * - `http://ip:18000`（完整 URL）
+   * - `193.x.x.x` / `host`（自动拼 http://host:remotePort）
+   */
   private _buildEndpoints(host: string, port: number): McpEndpoints {
-    const base = `http://${host}:${port}`;
+    const raw = (host || "").trim();
+    let base: string;
+
+    if (/^https?:\/\//i.test(raw)) {
+      try {
+        // 只用 origin，避免用户误带 /mcp 路径
+        base = new URL(raw).origin;
+      } catch {
+        base = raw.replace(/\/+$/, "");
+      }
+    } else if (raw) {
+      // host 或 [ipv6] 或 host:port
+      const cleaned = raw.replace(/\/+$/, "");
+      const hasExplicitPort =
+        (/^\[[^\]]+\]:\d+$/.test(cleaned) || // [ipv6]:port
+          (/^[^[\]]+:\d+$/.test(cleaned) && cleaned.indexOf(":") === cleaned.lastIndexOf(":")));
+      base = hasExplicitPort ? `http://${cleaned}` : `http://${cleaned}:${port}`;
+    } else {
+      base = `http://127.0.0.1:${port}`;
+    }
+
     return {
       streamableHttp: `${base}/mcp`,
       sse: `${base}/sse`,
@@ -311,6 +356,7 @@ class McpService {
 
       const tunnelRunning = tunnelClient.isRunning();
       const publicEndpoints = this._buildEndpoints(publicHost, remotePort);
+      const accessLabel = this._publicAccessLabel(publicHost, remotePort);
 
       this._setExposeStatus({
         proxyId: proxy._id,
@@ -320,8 +366,8 @@ class McpService {
         ready: tunnelRunning,
         endpoints: publicEndpoints,
         message: tunnelRunning
-          ? `公网已暴露: ${publicHost}:${remotePort}`
-          : `规则已就绪，但外网通道未连接。请在首页启动连接后使用 ${publicHost}:${remotePort}`
+          ? `公网已暴露: ${accessLabel}`
+          : `规则已就绪，但外网通道未连接。请在首页启动连接后使用 ${accessLabel}`
       });
 
       if (tunnelRunning) {
@@ -332,7 +378,7 @@ class McpService {
       } else {
         this._addLog(
           "WARNING",
-          `公网规则已配置，但外网通道未连接。首页连接后即可: ${publicHost}:${remotePort}`
+          `公网规则已配置，但外网通道未连接。首页连接后即可: ${accessLabel}`
         );
       }
     } catch (err) {
@@ -1121,21 +1167,26 @@ class McpService {
           publicHost
         ) {
           const endpoints = this._buildEndpoints(publicHost, remotePort);
+          const accessLabel = this._publicAccessLabel(
+            publicHost,
+            remotePort
+          );
           this._setExposeStatus({
             tunnelRunning: true,
             ready: true,
             endpoints,
-            message: `公网已暴露: ${publicHost}:${remotePort}`
+            message: `公网已暴露: ${accessLabel}`
           });
         } else if (!tunnelRunning) {
+          const accessLabel = publicHost
+            ? ` (${this._publicAccessLabel(publicHost, remotePort)})`
+            : "";
           this._setExposeStatus({
             tunnelRunning: false,
             ready: false,
             message: this._status.running
               ? this._config.autoPublicExpose
-                ? `规则已配置，等待外网通道连接${
-                    publicHost ? ` (${publicHost}:${remotePort})` : ""
-                  }`
+                ? `规则已配置，等待外网通道连接${accessLabel}`
                 : "已关闭自动公网暴露"
               : "未启动"
           });
