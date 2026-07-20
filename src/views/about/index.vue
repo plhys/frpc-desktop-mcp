@@ -1,12 +1,8 @@
 <script lang="ts" setup>
-import gitcodeIcon from "@/assets/GitCode.svg";
 import Breadcrumb from "@/layout/compoenets/Breadcrumb.vue";
 import { useAppStore } from "@/store/appStore";
-import { send } from "@/utils/ipcUtils";
-import { Icon } from "@iconify/vue";
 import { computed, defineComponent, onMounted, onUnmounted } from "vue";
 import { useI18n } from "vue-i18n";
-import { ipcRouters } from "../../../electron/core/IpcRouter";
 import pkg from "../../../package.json";
 
 const appStoreStore = useAppStore();
@@ -31,48 +27,6 @@ const isLastVersion = computed(() => {
 });
 
 /**
- * 打开github issues
- */
-const handleOpenGitHubIssues = () => {
-  send(ipcRouters.SYSTEM.openUrl, {
-    url: "https://github.com/luckjiawei/cloud-to-local/issues"
-  });
-};
-
-/**
- * 打开github主页
- */
-const handleOpenGitHub = () => {
-  send(ipcRouters.SYSTEM.openUrl, {
-    url: "https://github.com/luckjiawei/cloud-to-local"
-  });
-};
-
-const handleOpenGitCode = () => {
-  send(ipcRouters.SYSTEM.openUrl, {
-    url: "https://gitcode.com/luckjiawei/cloud-to-local"
-  });
-};
-
-/**
- * 打开捐赠界面
- */
-const handleOpenDonate = () => {
-  send(ipcRouters.SYSTEM.openUrl, {
-    url: "https://jwinks.com/donate"
-  });
-};
-
-/**
- * 打开文档
- */
-const handleOpenDoc = () => {
-  send(ipcRouters.SYSTEM.openUrl, {
-    url: "https://github.com/plhys/cloud-to-Local"
-  });
-};
-
-/**
  * 获取最后一个版本
  */
 const handleGetLastVersion = () => {
@@ -80,9 +34,7 @@ const handleGetLastVersion = () => {
 };
 
 const handleOpenNewVersion = () => {
-  send(ipcRouters.SYSTEM.openUrl, {
-    url: appStoreStore.appStoreLastRelease["html_url"]
-  });
+  // 尚未配置自有发布仓库，暂不跳转
 };
 
 onMounted(() => {
@@ -110,7 +62,7 @@ defineComponent({
           class="w-[95px] h-[95px] mt-[-50px] animate__animated animate__flip"
           alt="Logo"
         />
-        <div class="mt-[8px] text-2xl">cloud-to-Local</div>
+        <div class="mt-[8px] text-2xl">Cloud2Local</div>
         <div class="mt-[8px] text-neutral-400 flex items-center">
           <el-link
             :class="!isLastVersion ? 'line-through' : ''"
@@ -138,38 +90,8 @@ defineComponent({
             {{ t("about.features.freeAndOpen") }}
           </p>
         </div>
-        <div class="mt-[12px]">
-          <el-button plain type="primary" @click="handleOpenGitHub">
-            <Icon class="mr-2 cursor-pointer" icon="logos:github-icon" />
-            {{ t("about.button.github") }}
-          </el-button>
-          <el-button plain type="primary" @click="handleOpenGitCode">
-            <img :src="gitcodeIcon" class="mr-2 w-4 h-4" alt="GitCode" />
-            GitCode
-          </el-button>
-        </div>
-        <div class="mt-[12px]">
-          <el-button plain type="success" @click="handleOpenDoc">
-            <IconifyIconOffline
-              class="mr-2 cursor-pointer"
-              icon="description"
-            />
-            {{ t("about.button.doc") }}
-          </el-button>
-          <el-button plain type="success" @click="handleOpenDonate">
-            <IconifyIconOffline
-              class="mr-2 cursor-pointer"
-              icon="volunteer-activism-sharp"
-            />
-            {{ t("about.button.donate") }}
-          </el-button>
-          <el-button type="danger" plain @click="handleOpenGitHubIssues">
-            <IconifyIconOffline
-              class="mr-2 cursor-pointer"
-              icon="question-mark"
-            />
-            {{ t("about.button.issues") }}
-          </el-button>
+        <div class="mt-[16px] text-xs text-neutral-400 text-center">
+          <p>作者：李不是狼</p>
         </div>
       </div>
     </div>
@@ -178,6 +100,6 @@ defineComponent({
 
 <style lang="scss" scoped>
 .check-update:hover {
-  color: #5f3bb0;
+  color: #1B6FE8;
 }
 </style>

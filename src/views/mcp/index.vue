@@ -58,19 +58,54 @@
           </div>
 
           <div v-if="status.running" class="endpoints">
-            <div class="ep-title">本机地址</div>
-            <div v-if="status.endpoints" class="ep-item">
+            <div class="copy-share-row">
+              <el-button type="primary" size="small" @click="copyMcpAddressAndToken">
+                复制地址 + Token
+              </el-button>
+              <el-button
+                v-if="status.expose.endpoints"
+                size="small"
+                @click="copyCloudClientConfig"
+              >
+                复制云端客户端配置
+              </el-button>
+            </div>
+
+            <div class="ep-title">
+              本机地址
+              <el-tag size="small" type="info" class="mode-tag">{{ transportModeText }}</el-tag>
+            </div>
+            <div
+              v-if="status.endpoints && isStreamableOn"
+              class="ep-item"
+            >
               <span class="ep-label">Streamable HTTP</span>
               <code class="ep-code">{{ status.endpoints.streamableHttp }}</code>
               <el-button link type="primary" @click="copyText(status.endpoints.streamableHttp)">
                 复制
               </el-button>
             </div>
+            <div
+              v-if="status.endpoints && isLegacySseOn"
+              class="ep-item"
+            >
+              <span class="ep-label">Legacy SSE</span>
+              <code class="ep-code">{{ status.endpoints.sse }}</code>
+              <el-button link type="primary" @click="copyText(status.endpoints.sse)">
+                复制
+              </el-button>
+            </div>
+            <div
+              v-if="status.endpoints && !isStreamableOn && !isLegacySseOn"
+              class="expose-msg"
+            >
+              当前未启用任何传输模式
+            </div>
 
             <div class="ep-title ep-title-gap">云端地址</div>
             <div class="expose-msg">{{ status.expose.message || "等待状态..." }}</div>
             <template v-if="status.expose.endpoints">
-              <div class="ep-item">
+              <div v-if="isStreamableOn" class="ep-item">
                 <span class="ep-label">云端 /mcp</span>
                 <code class="ep-code">{{ status.expose.endpoints.streamableHttp }}</code>
                 <el-button
@@ -81,16 +116,11 @@
                   复制
                 </el-button>
               </div>
-              <div class="ep-item">
+              <div v-if="isLegacySseOn" class="ep-item">
                 <span class="ep-label">云端 /sse</span>
                 <code class="ep-code">{{ status.expose.endpoints.sse }}</code>
                 <el-button link type="primary" @click="copyText(status.expose.endpoints.sse)">
                   复制
-                </el-button>
-              </div>
-              <div class="ep-item">
-                <el-button size="small" @click="copyCloudClientConfig">
-                  复制云端客户端配置
                 </el-button>
               </div>
             </template>
@@ -103,6 +133,7 @@
               <code>mcp-auto-expose</code>
               （本机 8000 → 服务器 18000，再由 Nginx 反代到域名 443）。
               Header：<code>Authorization: Bearer &lt;token&gt;</code>
+              。默认仅新版 /mcp；旧客户端再开 SSE。
             </div>
           </div>
         </div>
@@ -146,6 +177,19 @@
                   class="field-number"
                 />
                 <span class="form-tip">本机 MCP 监听口，默认 8000；云端不直连这个口</span>
+              </div>
+            </el-form-item>
+
+            <el-form-item label="传输模式">
+              <div class="field-stack">
+                <el-radio-group v-model="config.transportMode" class="field-transport">
+                  <el-radio-button value="streamable">仅新版 /mcp</el-radio-button>
+                  <el-radio-button value="sse">仅旧版 /sse</el-radio-button>
+                  <el-radio-button value="both">新旧双开</el-radio-button>
+                </el-radio-group>
+                <span class="form-tip">
+                  默认只开新版 Streamable HTTP（推荐）。旧客户端才需要 SSE；改完保存后建议重启 MCP Server。
+                </span>
               </div>
             </el-form-item>
 
@@ -194,16 +238,26 @@
                 placeholder="云端接入强烈建议设置 Token"
                 show-password
                 clearable
-              />
+              >
+                <template #append>
+                  <el-button @click="generateToken">生成随机</el-button>
+                </template>
+              </el-input>
+              <span style="font-size: 12px; color: #909399; margin-top: 4px; display: block">
+                使用加密安全随机源生成 32 字节 Token；生成后请点「保存」才会轮换生效，旧 Token 立即作废
+              </span>
             </el-form-item>
 
             <el-form-item label="文件根目录" prop="fileRoot">
-              <el-input
-                v-model="config.fileRoot"
-                class="field-full"
-                placeholder="限制文件读写范围，例如工作目录路径，不要整盘"
-                clearable
-              />
+              <div class="field-line field-root">
+                <el-input
+                  v-model="config.fileRoot"
+                  class="field-full"
+                  placeholder="限制文件读写范围，例如工作目录路径，不要整盘"
+                  clearable
+                />
+                <el-button @click="selectFileRoot">选择文件夹</el-button>
+              </div>
             </el-form-item>
 
             <el-form-item label="脚本超时" prop="scriptTimeout">
@@ -309,6 +363,8 @@ type McpEndpoints = {
   messages: string;
 };
 
+type McpTransportMode = "streamable" | "sse" | "both";
+
 type McpConfigForm = {
   enabled: boolean;
   port: number;
@@ -319,6 +375,7 @@ type McpConfigForm = {
   autoPublicExpose: boolean;
   remotePort: number;
   publicHost: string;
+  transportMode: McpTransportMode;
 };
 
 type McpExposeView = {
@@ -380,8 +437,6 @@ const config = reactive<McpConfigForm>({
     "node",
     "pip",
     "npm",
-    "cmd",
-    "powershell",
     "where",
     "echo",
     "findstr",
@@ -389,9 +444,10 @@ const config = reactive<McpConfigForm>({
     "systeminfo",
     "timeout"
   ],
-  autoPublicExpose: true,
+  autoPublicExpose: false,
   remotePort: 18000,
-  publicHost: ""
+  publicHost: "",
+  transportMode: "streamable"
 });
 
 const tools = ref([
@@ -463,6 +519,27 @@ const exposeStateText = computed(() => {
   return "等待外网通道";
 });
 
+function normalizeTransportMode(value: unknown): McpTransportMode {
+  const v = String(value || "")
+    .trim()
+    .toLowerCase();
+  if (v === "sse" || v === "legacy" || v === "old") return "sse";
+  if (v === "both" || v === "all") return "both";
+  return "streamable";
+}
+
+const isStreamableOn = computed(
+  () => config.transportMode === "streamable" || config.transportMode === "both"
+);
+const isLegacySseOn = computed(
+  () => config.transportMode === "sse" || config.transportMode === "both"
+);
+const transportModeText = computed(() => {
+  if (config.transportMode === "sse") return "仅旧版 SSE";
+  if (config.transportMode === "both") return "新旧双开";
+  return "仅新版 /mcp";
+});
+
 let statusInterval: number | undefined;
 let saveTimer: number | undefined;
 
@@ -479,7 +556,8 @@ function plainConfigPayload(): McpConfigForm {
       : [],
     autoPublicExpose: !!config.autoPublicExpose,
     remotePort: Number(config.remotePort) || 0,
-    publicHost: String(config.publicHost ?? "").trim()
+    publicHost: String(config.publicHost ?? "").trim(),
+    transportMode: normalizeTransportMode(config.transportMode)
   };
 }
 
@@ -497,8 +575,6 @@ function applyConfig(data: Partial<McpConfigForm> | null | undefined) {
         "node",
         "pip",
         "npm",
-        "cmd",
-        "powershell",
         "where",
         "echo",
         "findstr",
@@ -507,7 +583,7 @@ function applyConfig(data: Partial<McpConfigForm> | null | undefined) {
         "timeout"
       ];
   config.autoPublicExpose =
-    data.autoPublicExpose === undefined ? true : !!data.autoPublicExpose;
+    data.autoPublicExpose === undefined ? false : !!data.autoPublicExpose;
   if (data.remotePort === undefined || data.remotePort === null) {
     config.remotePort = 18000;
   } else {
@@ -516,6 +592,9 @@ function applyConfig(data: Partial<McpConfigForm> | null | undefined) {
   }
   config.publicHost =
     data.publicHost == null ? "" : String(data.publicHost);
+  config.transportMode = normalizeTransportMode(
+    data.transportMode === undefined ? "streamable" : data.transportMode
+  );
 }
 
 function clearSaveTimer() {
@@ -532,10 +611,64 @@ function copyText(text: string) {
     .catch(() => ElMessage.error("复制失败"));
 }
 
+function generateToken() {
+  // 必须用 Web Crypto 的安全随机源，绝不用 Math.random（可预测）
+  const bytes = new Uint8Array(32);
+  window.crypto.getRandomValues(bytes);
+  config.token = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+  ElMessage.success("已生成随机 Token，点保存后生效");
+}
+
+function selectFileRoot() {
+  send(ipcRouters.SYSTEM.selectLocalDirectory, {
+    defaultPath: String(config.fileRoot || "").trim() || undefined
+  });
+}
+
+function preferredMcpUrl(endpoints?: McpEndpoints | null): string {
+  if (!endpoints) return "";
+  if (isStreamableOn.value && endpoints.streamableHttp) {
+    return endpoints.streamableHttp;
+  }
+  if (isLegacySseOn.value && endpoints.sse) {
+    return endpoints.sse;
+  }
+  return endpoints.streamableHttp || endpoints.sse || "";
+}
+
+function copyMcpAddressAndToken() {
+  const localUrl = preferredMcpUrl(status.value.endpoints);
+  const cloudUrl = preferredMcpUrl(status.value.expose.endpoints);
+  const token = String(config.token || "").trim();
+
+  if (!localUrl && !cloudUrl) {
+    ElMessage.warning("还没有可用的 MCP 地址");
+    return;
+  }
+  if (!token) {
+    ElMessage.warning("当前没有 Token，请先生成并保存");
+    return;
+  }
+
+  // 优先给可转发的云端地址；没有公网就用本机地址
+  const preferredUrl = cloudUrl || localUrl;
+  const lines = [
+    "Cloud2Local MCP",
+    `地址: ${preferredUrl}`,
+    `Token: ${token}`,
+    `Authorization: Bearer ${token}`
+  ];
+  if (localUrl && cloudUrl && localUrl !== cloudUrl) {
+    lines.push(`本机地址: ${localUrl}`);
+    lines.push(`云端地址: ${cloudUrl}`);
+  }
+  copyText(lines.join("\n"));
+}
+
 function copyCloudClientConfig() {
-  const url = status.value.expose.endpoints?.streamableHttp;
+  const url = preferredMcpUrl(status.value.expose.endpoints);
   if (!url) {
-    ElMessage.warning("还没有公网地址，请先启动 MCP 并确保外网通道已连接");
+    ElMessage.warning("还没有公网地址，或当前传输模式未启用对应入口");
     return;
   }
   const token = String(config.token || "").trim();
@@ -565,6 +698,10 @@ function loadConfig() {
 }
 
 function startServer() {
+  if (!String(config.token || "").trim()) {
+    ElMessage.warning("请先生成/填写鉴权 Token 并保存，再启动 MCP Server");
+    return;
+  }
   starting.value = true;
   send(ipcRouters.MCP.start);
 }
@@ -636,7 +773,11 @@ onMounted(() => {
     ipcRouters.MCP.start,
     () => {
       starting.value = false;
-      ElMessage.success("MCP Server 已启动（已尝试自动公网暴露）");
+      ElMessage.success(
+        config.autoPublicExpose
+          ? "MCP Server 已启动（已尝试自动公网暴露）"
+          : "MCP Server 已启动（仅本机可访问，未开自动公网暴露）"
+      );
       loadStatus();
     },
     (_biz, message) => {
@@ -676,6 +817,18 @@ onMounted(() => {
     }
   );
 
+  on(
+    ipcRouters.SYSTEM.selectLocalDirectory,
+    (data: { canceled?: boolean; path?: string }) => {
+      if (!data || data.canceled || !data.path) return;
+      config.fileRoot = String(data.path);
+      ElMessage.success("已选择文件夹，点保存后生效");
+    },
+    (_biz, message) => {
+      ElMessage.error(message || "选择文件夹失败");
+    }
+  );
+
   loadStatus();
   loadConfig();
   statusInterval = window.setInterval(loadStatus, 2000);
@@ -689,6 +842,7 @@ onUnmounted(() => {
   removeRouterListeners(ipcRouters.MCP.start);
   removeRouterListeners(ipcRouters.MCP.stop);
   removeRouterListeners(ipcRouters.MCP.updateConfig);
+  removeRouterListeners(ipcRouters.SYSTEM.selectLocalDirectory);
 });
 </script>
 
@@ -752,10 +906,28 @@ onUnmounted(() => {
   border-top: 1px solid #ebeef5;
 }
 
+.copy-share-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
 .ep-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-weight: 600;
   margin-bottom: 10px;
   color: #303133;
+}
+
+.mode-tag {
+  font-weight: 500;
+}
+
+.field-transport {
+  flex-wrap: wrap;
 }
 
 .ep-title-gap {
@@ -803,7 +975,7 @@ onUnmounted(() => {
 
 .ep-hint code {
   background: #f0f2f5;
-  color: #5f3bb0;
+  color: #1B6FE8;
   padding: 0 4px;
   border-radius: 3px;
 }
@@ -824,7 +996,7 @@ onUnmounted(() => {
 
 .tool-name {
   font-weight: 700;
-  color: #5f3bb0;
+  color: #1B6FE8;
   font-size: 13px;
   margin-bottom: 6px;
 }
@@ -849,6 +1021,19 @@ onUnmounted(() => {
   gap: 12px;
   width: 100%;
   flex-wrap: wrap;
+}
+
+.field-root {
+  flex-wrap: nowrap;
+}
+
+.field-root .field-full {
+  flex: 1;
+  min-width: 0;
+}
+
+.field-root .el-button {
+  flex-shrink: 0;
 }
 
 .field-stack {

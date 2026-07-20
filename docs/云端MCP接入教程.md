@@ -1,4 +1,4 @@
-# cloud-to-Local 云端接入教程
+# Cloud2Local 云端接入教程
 
 一句话：**本机启动 MCP → 用公网端口地址（不是本机 8000）→ 云端填 URL + Token。**
 
@@ -30,7 +30,7 @@ http://你的公网IP:18000/mcp
 
 ## 1. 本机准备
 
-1. 打开 **cloud-to-Local**
+1. 打开 **Cloud2Local**
 2. 首页先连上外网通道（服务器控制口通常是 `7000`）
 3. 打开 **MCP Server** 页：
    - 自动公网暴露：开（默认）
@@ -60,7 +60,7 @@ Authorization: Bearer 你的token
 ```json
 {
   "mcpServers": {
-    "cloud-to-local": {
+    "Cloud2Local": {
       "url": "http://PUBLIC_HOST:18000/mcp",
       "headers": {
         "Authorization": "Bearer YOUR_TOKEN"
@@ -127,7 +127,7 @@ curl -s -H "Authorization: Bearer YOUR_TOKEN" \
 
 ## 8. Skill
 
-仓库内：`docs/cloud-to-local/`  
-本机 WorkBuddy 用户级路径：`~/.workbuddy/skills/cloud-to-local`
+仓库内：`docs/Cloud2Local/`  
+本机 WorkBuddy 用户级路径：`~/.workbuddy/skills/Cloud2Local`
 
-讨论「云端怎么接 cloud-to-Local」时用；**不是**给本机 Agent 再绕一层调本机。
+讨论「云端怎么接 Cloud2Local」时用；**不是**给本机 Agent 再绕一层调本机。

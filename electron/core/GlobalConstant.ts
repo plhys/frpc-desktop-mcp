@@ -8,7 +8,7 @@ class GlobalConstant {
   public static INTERNET_CHECK_URL =
     "http://www.msftconnecttest.com/connecttest.txt";
   public static INTERNET_CHECK_TIMEOUT = 10;
-  public static DEFAULT_LANGUAGE = "en-US";
+  public static DEFAULT_LANGUAGE = "zh-CN";
   public static TUNNEL_ARCH_VERSION_MAPPING = {
     win32_x64: ["window", "amd64"],
     win32_arm64: ["window", "arm64"],

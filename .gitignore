@@ -13,7 +13,20 @@ dist-ssr
 dist-electron
 dist-electron.bak.*
 build_work
-release
+# 发布产物：允许 1.0.0 安装包/压缩包入库（Git LFS），忽略解压中间目录
+release/*
+!release/1.0.0/
+release/1.0.0/*
+!release/1.0.0/*.exe
+!release/1.0.0/*.zip
+!release/1.0.0/*.yml
+!release/1.0.0/*.yaml
+!release/1.0.0/*.blockmap
+!release/1.0.0/README.md
+release/1.0.0/win-unpacked/
+release/1.0.0/win-ia32-unpacked/
+# 本地危险补丁，绝不入库
+electron/service/patch-mcp.ts.js
 *.local
 .workbuddy/
 

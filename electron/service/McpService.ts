@@ -24,6 +24,9 @@ import TunnelProcessService from "./TunnelProcessService";
 /** 自动创建的公网暴露代理固定名，避免和用户手动代理冲突 */
 const MCP_AUTO_PROXY_NAME = "mcp-auto-expose";
 
+/** MCP 传输模式：默认仅新版 Streamable HTTP，可按需开旧 SSE 或双开 */
+type McpTransportMode = "streamable" | "sse" | "both";
+
 interface McpConfig {
   enabled: boolean;
   port: number;
@@ -40,6 +43,13 @@ interface McpConfig {
   remotePort: number;
   /** 公网主机覆盖；空则用配置页服务器地址 */
   publicHost: string;
+  /**
+   * 传输模式：
+   * - streamable：仅新版 /mcp（默认）
+   * - sse：仅旧版 /sse + /messages
+   * - both：新旧都开
+   */
+  transportMode: McpTransportMode;
 }
 
 /** 默认公网映射端口（与本机 MCP 端口解耦） */
@@ -113,14 +123,12 @@ class McpService {
     // 默认收窄到用户文档目录，避免整盘裸奔
     fileRoot: "",
     scriptTimeout: 30,
-    // 编程运行时 + Windows 核心系统命令（避免云端只能读写文件）
+    // 编程运行时 + 只读系统命令（已移除 cmd/powershell，避免 Token 泄露后拿到任意 shell）
     allowedCommands: [
       "python",
       "node",
       "pip",
       "npm",
-      "cmd",
-      "powershell",
       "where",
       "echo",
       "findstr",
@@ -128,9 +136,12 @@ class McpService {
       "systeminfo",
       "timeout"
     ],
-    autoPublicExpose: true,
+    // 默认不自动公网暴露，需要时在 GUI 手动打开
+    autoPublicExpose: false,
     remotePort: DEFAULT_REMOTE_PORT,
-    publicHost: ""
+    publicHost: "",
+    // 默认只开新版 Streamable HTTP，旧 SSE 需用户显式开启
+    transportMode: "streamable"
   };
   private _configPath: string;
   private _managedProxyId: string | null = null;
@@ -472,6 +483,10 @@ class McpService {
           migratedRemotePort = true;
         }
         this._config = { ...this._config, ...parsed };
+        // 旧配置无 transportMode 时默认仅新版；非法值归一化
+        this._config.transportMode = this._normalizeTransportMode(
+          this._config.transportMode
+        );
         if (migratedRemotePort) {
           this._saveConfig();
         }
@@ -504,6 +519,48 @@ class McpService {
 
   private _refreshConnectionCount(): void {
     this._status.connections = this._transports.size;
+  }
+
+  private _normalizeTransportMode(value: unknown): McpTransportMode {
+    const v = String(value || "")
+      .trim()
+      .toLowerCase();
+    if (v === "sse" || v === "legacy" || v === "old") return "sse";
+    if (v === "both" || v === "all") return "both";
+    // streamable / modern / new / 空 / 未知 → 默认新版
+    return "streamable";
+  }
+
+  private _isStreamableEnabled(mode = this._config.transportMode): boolean {
+    return mode === "streamable" || mode === "both";
+  }
+
+  private _isLegacySseEnabled(mode = this._config.transportMode): boolean {
+    return mode === "sse" || mode === "both";
+  }
+
+  private _transportModeLabel(mode = this._config.transportMode): string {
+    if (mode === "sse") return "仅旧版 SSE (/sse)";
+    if (mode === "both") return "新旧双开 (/mcp + /sse)";
+    return "仅新版 Streamable HTTP (/mcp)";
+  }
+
+  private _rejectTransportDisabled(
+    res: Response,
+    kind: "streamable" | "sse"
+  ): void {
+    const want =
+      kind === "streamable"
+        ? "Streamable HTTP (/mcp)"
+        : "Legacy SSE (/sse)";
+    res.status(404).json({
+      jsonrpc: "2.0",
+      error: {
+        code: -32004,
+        message: `${want} 已禁用。当前传输模式: ${this._transportModeLabel()}。请在 MCP 配置中切换后重启 Server。`
+      },
+      id: null
+    });
   }
 
   private _validatePath(filePath: string): string {
@@ -584,7 +641,7 @@ class McpService {
 
   private _createMcpServer(): Server {
     const server = new Server(
-      { name: "cloud-to-Local", version: "1.0.0" },
+      { name: "cloud2local", version: "1.0.0" },
       { capabilities: { tools: {} } }
     );
 
@@ -628,7 +685,7 @@ class McpService {
           {
             name: "run_command",
             description:
-              "执行白名单内的系统命令。Windows 可用 cmd/powershell/where/echo/findstr/tasklist/systeminfo/timeout，以及 python/node/pip/npm。复杂命令建议用 cmd /c ... 或 powershell -Command ...",
+              "执行白名单内的系统命令。默认白名单：where/echo/findstr/tasklist/systeminfo/timeout + python/node/pip/npm（cmd/powershell 已默认移除以降低风险，可手动加回）。",
             inputSchema: {
               type: "object",
               properties: {
@@ -762,6 +819,19 @@ class McpService {
             });
             break;
           }
+          case "get_server_info": {
+            result = JSON.stringify({
+              fileRoot: this._config.fileRoot,
+              allowedCommands: this._config.allowedCommands,
+              os: process.platform,
+              osVersion: process.arch,
+              port: this._config.port,
+              tokenEnabled: !!this._config.token,
+              scriptTimeout: this._config.scriptTimeout,
+              autoPublicExpose: this._config.autoPublicExpose
+            }, null, 2);
+            break;
+          }
           case "screenshot": {
             const maxWidth = Number(args.maxWidth) || 1280;
             const primary = screen.getPrimaryDisplay();
@@ -840,6 +910,15 @@ class McpService {
       return;
     }
 
+    // 强制 Token：空 Token 时鉴权中间件会放行全部请求，等于裸奔
+    const token = String(this._config.token || "").trim();
+    if (!token) {
+      const msg =
+        "未设置鉴权 Token，已拒绝启动。请先生成/填写 Token 并保存后再启动";
+      this._addLog("ERROR", msg);
+      throw new Error(msg);
+    }
+
     try {
       this._app = express();
       this._app.use(cors());
@@ -856,10 +935,23 @@ class McpService {
         });
       });
 
+      const enableStreamable = this._isStreamableEnabled();
+      const enableLegacySse = this._isLegacySseEnabled();
+      this._addLog(
+        "INFO",
+        `传输模式: ${this._transportModeLabel()}（streamable=${
+          enableStreamable ? "开" : "关"
+        }, sse=${enableLegacySse ? "开" : "关"}）`
+      );
+
       // =====================================================================
       // Streamable HTTP (modern MCP clients) — /mcp
       // =====================================================================
       this._app.all("/mcp", async (req, res) => {
+        if (!this._isStreamableEnabled()) {
+          this._rejectTransportDisabled(res, "streamable");
+          return;
+        }
         try {
           const sessionId = req.headers["mcp-session-id"] as string | undefined;
           let transport: StreamableHTTPServerTransport | undefined;
@@ -934,9 +1026,13 @@ class McpService {
       });
 
       // =====================================================================
-      // Legacy HTTP+SSE — /sse + /messages
+      // Legacy HTTP+SSE — /sse + /messages（默认关闭，transportMode 控制）
       // =====================================================================
       this._app.get("/sse", async (req, res) => {
+        if (!this._isLegacySseEnabled()) {
+          this._rejectTransportDisabled(res, "sse");
+          return;
+        }
         try {
           const transport = new SSEServerTransport("/messages", res);
           this._transports.set(transport.sessionId, transport);
@@ -960,6 +1056,10 @@ class McpService {
       });
 
       this._app.post("/messages", async (req, res) => {
+        if (!this._isLegacySseEnabled()) {
+          this._rejectTransportDisabled(res, "sse");
+          return;
+        }
         const sessionId = req.query.sessionId as string;
         const existing = this._transports.get(sessionId);
 
@@ -1010,7 +1110,7 @@ class McpService {
             );
             this._addLog(
               "SUCCESS",
-              `MCP Server 启动在 127.0.0.1:${this._config.port}`
+              `MCP Server 启动在 127.0.0.1:${this._config.port}，${this._transportModeLabel()}`
             );
             resolve();
           }
@@ -1106,7 +1206,12 @@ class McpService {
       publicHost:
         incoming.publicHost === undefined || incoming.publicHost === null
           ? this._config.publicHost
-          : String(incoming.publicHost).trim()
+          : String(incoming.publicHost).trim(),
+      transportMode: this._normalizeTransportMode(
+        incoming.transportMode === undefined
+          ? this._config.transportMode
+          : incoming.transportMode
+      )
     };
 
     const portNum = Number(next.port);
@@ -1154,10 +1259,21 @@ class McpService {
       "INFO",
       `配置已更新 (port=${next.port}, remotePort=${
         next.remotePort || next.port
-      }, autoExpose=${next.autoPublicExpose ? "开" : "关"}, token=${
-        next.token ? "已设置" : "未设置"
-      })`
+      }, autoExpose=${next.autoPublicExpose ? "开" : "关"}, transport=${
+        next.transportMode
+      }, token=${next.token ? "已设置" : "未设置"})`
     );
+    if (
+      this._status.running &&
+      prev.transportMode !== next.transportMode
+    ) {
+      this._addLog(
+        "WARNING",
+        `传输模式已改为「${this._transportModeLabel(
+          next.transportMode
+        )}」，需停止并重新启动 MCP Server 后生效`
+      );
+    }
 
     // 运行中改穿透相关配置：异步同步代理
     const exposeChanged =

@@ -1,5 +1,5 @@
 $main-bg: #F3F3F3;
-$primary-color: #5F3BB0;
+$primary-color: #1B6FE8;
 $danger-color: #F56C6C;
 
 .main-container {
@@ -92,11 +92,13 @@ $danger-color: #F56C6C;
 
 
     .menu-selected {
-      background: #EBE6F7;
+      background: #DBEAFB;
       color: $primary-color;
     }
 
-    .menu:hover, .menu:focus, .menu:active, {
+    .menu:hover,
+    .menu:focus,
+    .menu:active {
       color: $primary-color;
       cursor: pointer;
 

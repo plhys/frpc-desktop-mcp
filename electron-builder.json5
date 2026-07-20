@@ -3,9 +3,9 @@
  */
 {
   "$schema": "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
-  "appId": "com.plhys.cloudtolocal",
+  "appId": "com.cloud2local.app",
   "asar": true,
-  "productName": "cloud-to-Local",
+  "productName": "Cloud2Local",
   "directories": {
     "output": "release/${version}"
   },
@@ -133,12 +133,6 @@
     "category": "Network",
 //    "artifactName": "${productName}-Linux-${arch}-${version}.${ext}"
   },
-  "publish": [
-    {
-      "provider": "github",
-      "owner": "plhys",
-      "repo": "cloud-to-Local",
-      "releaseType": "draft",
-    },
-  ]
+  // publish 先清空；有自己的 GitHub 仓库后再填
+  "publish": null
 }

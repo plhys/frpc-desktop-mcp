@@ -110,7 +110,7 @@ class ConfigController extends BaseController {
             })
           );
         } else {
-          const path = `${result.filePaths[0]}/cloud-to-local-${moment(new Date()).format(
+          const path = `${result.filePaths[0]}/cloud2local-${moment(new Date()).format(
             "YYYYMMDDhhmmss"
           )}.toml`;
           this._serverService.genTomlConfig(path).then(() => {

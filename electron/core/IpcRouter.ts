@@ -126,6 +126,10 @@ export const ipcRouters: IpcRouters = {
       path: "system/selectLocalFile",
       controller: "systemController.selectLocalFile"
     },
+    selectLocalDirectory: {
+      path: "system/selectLocalDirectory",
+      controller: "systemController.selectLocalDirectory"
+    },
     getAppGithubLastRelease: {
       path: "system/getAppGithubLastRelease",
       controller: "systemController.getAppGithubLastRelease"

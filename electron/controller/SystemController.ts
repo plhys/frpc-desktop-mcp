@@ -89,9 +89,47 @@ class SystemController {
       });
   }
 
+  /** 选择文件夹（MCP fileRoot 等） */
+  selectLocalDirectory(req: ControllerParam) {
+    const win: BrowserWindow = BeanFactory.getBean("win");
+    const defaultPath =
+      req.args && typeof req.args.defaultPath === "string"
+        ? req.args.defaultPath
+        : undefined;
+    dialog
+      .showOpenDialog(win, {
+        properties: ["openDirectory", "createDirectory"],
+        title: "选择文件夹",
+        ...(defaultPath ? { defaultPath } : {})
+      })
+      .then(result => {
+        if (result.canceled) {
+          req.event.reply(
+            req.channel,
+            ResponseUtils.success({
+              canceled: true,
+              path: ""
+            })
+          );
+        } else {
+          req.event.reply(
+            req.channel,
+            ResponseUtils.success({
+              canceled: false,
+              path: result.filePaths[0]
+            })
+          );
+        }
+      })
+      .catch((err: Error) => {
+        Logger.error("SystemController.selectLocalDirectory", err);
+        req.event.reply(req.channel, ResponseUtils.fail(err));
+      });
+  }
+
   getAppGithubLastRelease(req: ControllerParam) {
     this._gitHubService
-      .getGithubLastRelease("luckjiawei/cloud-to-local")
+      .getGithubLastRelease("")
       .then((data: any) => {
         req.event.reply(
           req.channel,

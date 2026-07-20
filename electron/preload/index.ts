@@ -72,7 +72,7 @@ function useLoading() {
   oStyle.id = "app-loading-style";
   oStyle.innerHTML = styleContent;
   oDiv.className = "app-loading-wrap";
-  oDiv.innerHTML = `<div class="${className}"><div></div></div><div style="font-size: 16px; font-weight: bold;color: #5F3BB0;">cloud-to-Local v${pkg.version}</div>`;
+  oDiv.innerHTML = `<div class="${className}"><div></div></div><div style="font-size: 16px; font-weight: bold;color: #5F3BB0;">Cloud2Local v${pkg.version}</div>`;
 
   return {
     appendLoading() {

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Cloud2Local">
+  <title>Cloud2Local</title>
+  <desc>Cloud bridge to local machine icon</desc>
+  <defs>
+    <linearGradient id="bg" x1="64" y1="48" x2="448" y2="464" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1B6FE8"/>
+      <stop offset="100%" stop-color="#0B3F9E"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- cloud -->
+  <path fill="#FFFFFF" d="M156 168c0-34 28-62 62-62 14 0 27 5 38 13 12-28 40-48 72-48 44 0 80 36 80 80 0 4 0 8-1 12 28 8 48 34 48 65 0 36-29 65-65 65H186c-40 0-72-32-72-72 0-24 12-45 30-58 4-8 7-16 12-23z"/>
+  <!-- bridge arrow down -->
+  <path fill="#7DD3FC" d="M244 262h24v78h-24z"/>
+  <path fill="#7DD3FC" d="M256 372l-36-42h72l-36 42z"/>
+  <!-- local device -->
+  <rect x="156" y="388" width="200" height="54" rx="12" fill="#FFFFFF"/>
+  <rect x="176" y="402" width="120" height="10" rx="5" fill="#1B6FE8"/>
+  <circle cx="330" cy="415" r="8" fill="#38BDF8"/>
+</svg>

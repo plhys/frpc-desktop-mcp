@@ -1178,7 +1178,7 @@ onUnmounted(() => {
                         <el-popover placement="top" trigger="hover" width="300">
                           <template #default>
                             {{ t("common.paramLabel") }}:
-                            <span class="font-black text-[#5A3DAA]"
+                            <span class="font-black text-[#1B6FE8]"
                               >secretKey</span
                             >
                             {{ t("proxy.form.formItem.secretKey.description") }}
@@ -1186,7 +1186,7 @@ onUnmounted(() => {
                           <template #reference>
                             <IconifyIconOffline
                               class="text-base"
-                              color="#5A3DAA"
+                              color="#1B6FE8"
                               icon="info"
                             />
                           </template>
@@ -1326,14 +1326,14 @@ onUnmounted(() => {
                         >
                           <template #default>
                             {{ t("common.paramLabel") }}:
-                            <span class="font-black text-[#5A3DAA]"
+                            <span class="font-black text-[#1B6FE8]"
                               >subdomain</span
                             >
                           </template>
                           <template #reference>
                             <IconifyIconOffline
                               class="text-base"
-                              color="#5A3DAA"
+                              color="#1B6FE8"
                               icon="info"
                             />
                           </template>
@@ -1383,14 +1383,14 @@ onUnmounted(() => {
                         <el-popover placement="top" trigger="hover" width="300">
                           <template #default>
                             {{ t("common.paramLabel") }}:
-                            <span class="font-black text-[#5A3DAA]"
+                            <span class="font-black text-[#1B6FE8]"
                               >customDomains</span
                             >
                           </template>
                           <template #reference>
                             <IconifyIconOffline
                               class="text-base"
-                              color="#5A3DAA"
+                              color="#1B6FE8"
                               icon="info"
                             />
                           </template>
@@ -1455,14 +1455,14 @@ onUnmounted(() => {
                         <el-popover placement="top" trigger="hover" width="300">
                           <template #default>
                             {{ t("common.paramLabel") }}:
-                            <span class="font-black text-[#5A3DAA]"
+                            <span class="font-black text-[#1B6FE8]"
                               >locations</span
                             >
                           </template>
                           <template #reference>
                             <IconifyIconOffline
                               class="text-base"
-                              color="#5A3DAA"
+                              color="#1B6FE8"
                               icon="info"
                             />
                           </template>
@@ -1665,7 +1665,7 @@ onUnmounted(() => {
                         <el-popover placement="top" trigger="hover" width="300">
                           <template #default>
                             {{ t("common.paramLabel") }}:
-                            <span class="font-black text-[#5A3DAA]"
+                            <span class="font-black text-[#1B6FE8]"
                               >serverUser</span
                             >
                             {{
@@ -1675,7 +1675,7 @@ onUnmounted(() => {
                           <template #reference>
                             <IconifyIconOffline
                               class="text-base"
-                              color="#5A3DAA"
+                              color="#1B6FE8"
                               icon="info"
                             />
                           </template>
@@ -1716,7 +1716,7 @@ onUnmounted(() => {
                         <el-popover placement="top" trigger="hover" width="300">
                           <template #default>
                             {{ t("common.paramLabel") }}:
-                            <span class="font-black text-[#5A3DAA]"
+                            <span class="font-black text-[#1B6FE8]"
                               >bindAddr</span
                             >
                             <div
@@ -1728,7 +1728,7 @@ onUnmounted(() => {
                           <template #reference>
                             <IconifyIconOffline
                               class="text-base"
-                              color="#5A3DAA"
+                              color="#1B6FE8"
                               icon="info"
                             />
                           </template>
@@ -1757,7 +1757,7 @@ onUnmounted(() => {
                         <el-popover placement="top" trigger="hover" width="300">
                           <template #default>
                             {{ t("common.paramLabel") }}:
-                            <span class="font-black text-[#5A3DAA]"
+                            <span class="font-black text-[#1B6FE8]"
                               >bindAddr</span
                             >
                             <div
@@ -1769,7 +1769,7 @@ onUnmounted(() => {
                           <template #reference>
                             <IconifyIconOffline
                               class="text-base"
-                              color="#5A3DAA"
+                              color="#1B6FE8"
                               icon="info"
                             />
                           </template>
@@ -1808,7 +1808,7 @@ onUnmounted(() => {
                         <el-popover placement="top" trigger="hover" width="300">
                           <template #default>
                             {{ t("common.paramLabel") }}:
-                            <span class="font-black text-[#5A3DAA]"
+                            <span class="font-black text-[#1B6FE8]"
                               >fallbackTo</span
                             >
                             {{
@@ -1818,7 +1818,7 @@ onUnmounted(() => {
                           <template #reference>
                             <IconifyIconOffline
                               class="text-base"
-                              color="#5A3DAA"
+                              color="#1B6FE8"
                               icon="info"
                             />
                           </template>
@@ -1847,7 +1847,7 @@ onUnmounted(() => {
                         <el-popover placement="top" trigger="hover" width="300">
                           <template #default>
                             {{ t("common.paramLabel") }}:
-                            <span class="font-black text-[#5A3DAA]"
+                            <span class="font-black text-[#1B6FE8]"
                               >fallbackTimeoutMs</span
                             >
                             <div
@@ -1861,7 +1861,7 @@ onUnmounted(() => {
                           <template #reference>
                             <IconifyIconOffline
                               class="text-base"
-                              color="#5A3DAA"
+                              color="#1B6FE8"
                               icon="info"
                             />
                           </template>
@@ -1902,7 +1902,7 @@ onUnmounted(() => {
                         <el-popover placement="top" trigger="hover" width="300">
                           <template #default>
                             {{ t("common.paramLabel") }}:
-                            <span class="font-black text-[#5A3DAA]"
+                            <span class="font-black text-[#1B6FE8]"
                               >keepTunnelOpen</span
                             >
                             {{
@@ -1914,7 +1914,7 @@ onUnmounted(() => {
                           <template #reference>
                             <IconifyIconOffline
                               class="text-base"
-                              color="#5A3DAA"
+                              color="#1B6FE8"
                               icon="info"
                             />
                           </template>
@@ -1954,7 +1954,7 @@ onUnmounted(() => {
                         <el-popover placement="top" trigger="hover" width="300">
                           <template #default>
                             {{ t("common.paramLabel") }}:
-                            <span class="font-black text-[#5A3DAA]"
+                            <span class="font-black text-[#1B6FE8]"
                               >transport.useCompression</span
                             >
                             {{
@@ -1966,7 +1966,7 @@ onUnmounted(() => {
                           <template #reference>
                             <IconifyIconOffline
                               class="text-base"
-                              color="#5A3DAA"
+                              color="#1B6FE8"
                               icon="info"
                             />
                           </template>
@@ -1999,7 +1999,7 @@ onUnmounted(() => {
                         <el-popover placement="top" trigger="hover" width="300">
                           <template #default>
                             {{ t("common.paramLabel") }}:
-                            <span class="font-black text-[#5A3DAA]"
+                            <span class="font-black text-[#1B6FE8]"
                               >transport.useEncryption</span
                             >
                             {{
@@ -2011,7 +2011,7 @@ onUnmounted(() => {
                           <template #reference>
                             <IconifyIconOffline
                               class="text-base"
-                              color="#5A3DAA"
+                              color="#1B6FE8"
                               icon="info"
                             />
                           </template>
@@ -2046,7 +2046,7 @@ onUnmounted(() => {
                         <el-popover placement="top" trigger="hover" width="350">
                           <template #default>
                             {{ t("common.paramLabel") }}:
-                            <span class="font-black text-[#5A3DAA]"
+                            <span class="font-black text-[#1B6FE8]"
                               >transport.proxyProtocolVersion</span
                             >
                             {{
@@ -2058,7 +2058,7 @@ onUnmounted(() => {
                           <template #reference>
                             <IconifyIconOffline
                               class="text-base"
-                              color="#5A3DAA"
+                              color="#1B6FE8"
                               icon="info"
                             />
                           </template>
@@ -2171,7 +2171,7 @@ onUnmounted(() => {
 }
 
 .https {
-  background: #5f3bb0;
+  background: #1B6FE8;
 }
 
 .udp {
@@ -2203,7 +2203,7 @@ onUnmounted(() => {
 }
 
 .domain-input-button {
-  background: #5f3bb0;
+  background: #1B6FE8;
   display: flex;
   justify-content: center;
   align-items: center;

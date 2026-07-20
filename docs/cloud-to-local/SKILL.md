@@ -1,12 +1,12 @@
 ---
-name: cloud-to-local
-description: Connect cloud agents to cloud-to-Local (local MCP). Use when configuring remote MCP URL/headers/token, cloud-to-local access, auto public expose status, or troubleshooting cloud agent connectivity to a local MCP server.
+name: cloud2local
+description: Connect cloud agents to Cloud2Local (local MCP). Use when configuring remote MCP URL/headers/token, cloud2local access, auto public expose status, or troubleshooting cloud agent connectivity to a local MCP server.
 agent_created: true
 ---
 
-# cloud-to-Local 云端 MCP 接入
+# Cloud2Local 云端 MCP 接入
 
-把本机 `cloud-to-Local` 的 MCP Server 暴露给云端智能体：云端填**公网 URL + Token** 即可操作本机（受 fileRoot / 命令白名单约束）。
+把本机 `Cloud2Local` 的 MCP Server 暴露给云端智能体：云端填**公网 URL + Token** 即可操作本机（受 fileRoot / 命令白名单约束）。
 
 ## 职责边界（别写歪）
 
@@ -30,14 +30,14 @@ agent_created: true
 
 ## 何时使用
 
-- 用户要让云端 Agent / WorkBuddy / Cursor 连本机 MCP（cloud-to-Local）
+- 用户要让云端 Agent / WorkBuddy / Cursor 连本机 MCP（Cloud2Local）
 - 用户问云端 MCP URL、Token、headers 怎么填
 - 用户说「MCP 本机能用，云端连不上」
 - 用户问该用 8000 还是 18000
 
 ## 前置条件
 
-1. 本机 cloud-to-Local 外网通道已就绪（应用首页已连接）
+1. 本机 Cloud2Local 外网通道已就绪（应用首页已连接）
 2. MCP 页 Server **已启动**（本机 8000 有服务）
 3. MCP 页暴露状态显示 **已就绪**
 4. 云端地址端口是 **公网端口（默认 18000）**，不是本机 8000
@@ -93,7 +93,7 @@ X-MCP-Token: <token>
 ```json
 {
   "mcpServers": {
-    "cloud-to-local": {
+    "cloud2local": {
       "url": "http://PUBLIC_HOST:18000/mcp",
       "headers": {
         "Authorization": "Bearer YOUR_TOKEN"
@@ -111,7 +111,7 @@ WorkBuddy 自定义 MCP（`~/.workbuddy/mcp.json`）常见形态同上（key 名
 
 ## 本机侧标准操作
 
-1. 打开 cloud-to-Local，确认外网通道在线
+1. 打开 Cloud2Local，确认外网通道在线
 2. MCP 页设置：
    - 自动公网暴露：开
    - 本机端口：8000（本机用）

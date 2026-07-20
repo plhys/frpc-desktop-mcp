@@ -147,24 +147,24 @@ onUnmounted(() => {
       >
         <div class="flex">
           <div
-            class="w-52 h-52 !border-4 border-[#5A3DAA] text-[#5A3DAA] rounded-full flex justify-center items-center text-[100px] relative"
+            class="w-52 h-52 !border-4 border-[#1B6FE8] text-[#1B6FE8] rounded-full flex justify-center items-center text-[100px] relative"
           >
             <transition name="fade">
               <div
                 v-show="appStoreStore.tunnelProcessRunning"
-                class="z-0 rounded-full opacity-20 left-circle bg-[#5A3DAA] w-full h-full animation-rotate-1"
+                class="z-0 rounded-full opacity-20 left-circle bg-[#1B6FE8] w-full h-full animation-rotate-1"
               />
             </transition>
             <transition name="fade">
               <div
                 v-show="appStoreStore.tunnelProcessRunning"
-                class="z-0 rounded-full opacity-20 right-circle top-[10px] bg-[#5A3DAA] w-full h-full animation-rotate-2"
+                class="z-0 rounded-full opacity-20 right-circle top-[10px] bg-[#1B6FE8] w-full h-full animation-rotate-2"
               />
             </transition>
             <transition name="fade">
               <div
                 v-show="appStoreStore.tunnelProcessRunning"
-                class="z-0 rounded-full opacity-20 top-circle bg-[#5A3DAA] w-full h-full animation-rotate-3"
+                class="z-0 rounded-full opacity-20 top-circle bg-[#1B6FE8] w-full h-full animation-rotate-3"
               />
             </transition>
             <div

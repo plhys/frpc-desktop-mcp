@@ -19,7 +19,11 @@ const currentRoute = computed(() => {
         class="inline-block mr-2"
         :icon="currentRoute.meta['icon'] as string"
       />
-      <span>{{ $t(currentRoute.meta["title"] as string) }}</span>
+      <span>{{
+        currentRoute.meta?.title
+          ? $t(String(currentRoute.meta.title))
+          : String(currentRoute.name || "")
+      }}</span>
     </div>
     <div class="flex items-center breadcrumb-right">
       <slot></slot>

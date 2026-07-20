@@ -4,7 +4,7 @@ class GitHubService {
   constructor() {}
 
   private get userAgent(): string {
-    return `cloud-to-local/${app.getVersion()}`;
+    return `cloud2local/${app.getVersion()}`;
   }
 
   getGithubRepoAllReleases(githubRepo: string): Promise<Array<GithubRelease>> {
@@ -57,6 +57,11 @@ class GitHubService {
 
   getGithubLastRelease(githubRepo: string) {
     return new Promise((resolve, reject) => {
+      // 仓库名为空时直接返回空，避免请求无效 URL 且永不 resolve
+      if (!githubRepo || !String(githubRepo).trim()) {
+        resolve(null);
+        return;
+      }
       const request = net.request({
         method: "get",
         url: `https://gh.jwinks.com/api/repos/${githubRepo}/releases/latest`
@@ -69,9 +74,18 @@ class GitHubService {
         });
         response.on("end", () => {
           if (response.statusCode === 200) {
-            const release: GithubRelease = JSON.parse(responseData.toString());
-            resolve(release);
+            try {
+              const release: GithubRelease = JSON.parse(
+                responseData.toString() || "{}"
+              );
+              resolve(release);
+            } catch (err) {
+              reject(err as Error);
+            }
+            return;
           }
+          // 404/无 release 等：不当成致命错误，返回 null 让前端安静处理
+          resolve(null);
         });
       });
 

@@ -1,7 +1,7 @@
 export default {
   app: {
-    title: "cloud-to-Local",
-    description: "开机自启 / 可视化配置 / 免费开源，提供便捷的使用体验。"
+    title: "Cloud2Local",
+    description: "开机自启 / 可视化配置 / 鉴权沙箱，把本机能力安全桥接到云端。"
   },
   router: {
     home: {
@@ -141,10 +141,10 @@ export default {
     features: {
       autoStart: "Auto Start",
       visualConfig: "Visual Configuration",
-      freeAndOpen: "Free and Open Source"
+      freeAndOpen: "Secure by default"
     },
     description:
-      "Tunnel cross-platform desktop client, visual configuration, easy to implement intranet penetration!",
+      "Securely bridge local MCP tools to cloud agents with auth, sandbox, and visual config.",
     version: {
       latest: "Latest Version"
     }
@@ -159,7 +159,7 @@ export default {
         label: "Server Address",
         requireMessage: "Please enter server address",
         patternMessage: "Please enter the correct server address",
-        tips: "{param}:<span class='font-black text-[#5A3DAA]'>serverAddr</span> Server address supports <span class='font-black text-[#5A3DAA]'>domain name</span>、<span class='font-black text-[#5A3DAA]'>IP</span>"
+        tips: "{param}:<span class='font-black text-[#1B6FE8]'>serverAddr</span> Server address supports <span class='font-black text-[#1B6FE8]'>domain name</span>、<span class='font-black text-[#1B6FE8]'>IP</span>"
       },
       serverPort: {
         label: "Server Port",
@@ -222,32 +222,32 @@ export default {
       transportHeartbeatInterval: {
         label: "Heartbeat Interval",
         requireMessage: "Please enter heartbeat interval",
-        tips: "{param}:<span class='font-black text-[#5A3DAA]'>transport.heartbeatInterval</span> How often to send heartbeat packets to server. Unit: <span class='font-black text-[#5A3DAA]'>seconds</span>"
+        tips: "{param}:<span class='font-black text-[#1B6FE8]'>transport.heartbeatInterval</span> How often to send heartbeat packets to server. Unit: <span class='font-black text-[#1B6FE8]'>seconds</span>"
       },
       transportHeartbeatTimeout: {
         label: "Heartbeat Timeout",
         requireMessage: "Please enter heartbeat timeout",
-        tips: "{param}:<span class='font-black text-[#5A3DAA]'>transport.heartbeatTimeout</span> Heartbeat timeout duration. Unit: <span class='font-black text-[#5A3DAA]'>seconds</span>"
+        tips: "{param}:<span class='font-black text-[#1B6FE8]'>transport.heartbeatTimeout</span> Heartbeat timeout duration. Unit: <span class='font-black text-[#1B6FE8]'>seconds</span>"
       },
       webServerPort: {
         label: "Web Port",
         requireMessage: "Please enter web port",
-        tips: "{param}:<span class='font-black text-[#5A3DAA]'>transport.webServerPort</span> Ensure the port is not occupied, otherwise it will cause the startup to fail"
+        tips: "{param}:<span class='font-black text-[#1B6FE8]'>transport.webServerPort</span> Ensure the port is not occupied, otherwise it will cause the startup to fail"
       },
       transportProtocol: {
         label: "Transport Protocol",
         requireMessage: "Please enter transport protocol",
-        tips: "{param}:<span class='font-black text-[#5A3DAA]'>transport.protocol</span> The communication protocol between server. The default is tcp."
+        tips: "{param}:<span class='font-black text-[#1B6FE8]'>transport.protocol</span> The communication protocol between server. The default is tcp."
       },
       transportDialServerTimeout: {
         label: "Dial Server Timeout",
         requireMessage: "Please enter dial server timeout",
-        tips: "{param}:<span class='font-black text-[#5A3DAA]'>transport.dialServerTimeout</span> Maximum waiting time to establish connection with server. Default value is 10 seconds. Unit: <span class='font-black text-[#5A3DAA]'>seconds</span>"
+        tips: "{param}:<span class='font-black text-[#1B6FE8]'>transport.dialServerTimeout</span> Maximum waiting time to establish connection with server. Default value is 10 seconds. Unit: <span class='font-black text-[#1B6FE8]'>seconds</span>"
       },
       transportDialServerKeepalive: {
         label: "DS Keepalive",
         requireMessage: "Please enter dial server keepalive",
-        tips: '{param}:<span class="font-black text-[#5A3DAA]">transport.dialServerKeepalive</span> When there is no data transmission between client and server for a certain period of time, the system will periodically send heartbeat packets to keep the connection active. If negative, keepalive probing is disabled. Unit: <span class="font-black text-[#5A3DAA]">seconds</span>'
+        tips: '{param}:<span class="font-black text-[#1B6FE8]">transport.dialServerKeepalive</span> When there is no data transmission between client and server for a certain period of time, the system will periodically send heartbeat packets to keep the connection active. If negative, keepalive probing is disabled. Unit: <span class="font-black text-[#1B6FE8]">seconds</span>'
       },
       transportPoolCount: {
         label: "Pool Count",
@@ -256,12 +256,12 @@ export default {
       transportTcpMux: {
         label: "TCP Mux",
         requireMessage: "Please enter TCP mux",
-        tips: "{param}:<span class='font-black text-[#5A3DAA]'>transport.tcpMux</span> Enable TCP multiplexing to improve performance"
+        tips: "{param}:<span class='font-black text-[#1B6FE8]'>transport.tcpMux</span> Enable TCP multiplexing to improve performance"
       },
       transportTcpMuxKeepaliveInterval: {
         label: "TMux Keep Interval",
         requireMessage: "Please enter TCP mux keepalive interval",
-        tips: "{param}:<span class='font-black text-[#5A3DAA]'>transport.tcpMuxKeepaliveInterval</span> The keepalive interval for multiplexing, default value is 30 seconds. Unit: <span class='font-black text-[#5A3DAA]'>seconds</span>"
+        tips: "{param}:<span class='font-black text-[#1B6FE8]'>transport.tcpMuxKeepaliveInterval</span> The keepalive interval for multiplexing, default value is 30 seconds. Unit: <span class='font-black text-[#1B6FE8]'>seconds</span>"
       },
       tlsCertFile: {
         label: "TLS Cert File",
@@ -323,7 +323,7 @@ export default {
       multiuserAlert: {
         title: "Prompt",
         message:
-          "The multi-user plugin requires client version >= <span class='font-black text-[#5A3DAA]'>v0.31.0</span>. Please select the correct version.",
+          "The multi-user plugin requires client version >= <span class='font-black text-[#1B6FE8]'>v0.31.0</span>. Please select the correct version.",
         confirm: "Got it"
       },
       exportConfigSuccess: {
@@ -348,7 +348,7 @@ export default {
         message: "Copy successfully",
         warning: {
           message:
-            "The content generated contains server keys and other information. Please keep it safe and the link is only available in cloud-to-Local."
+            "The content generated contains server keys and other information. Please keep it safe and the link is only available in Cloud2Local."
         }
       }
     }
@@ -471,7 +471,7 @@ export default {
           label: "Bind Address",
           requireMessage: "Please enter bind address",
           description:
-            "To bind the service of the visitor to which <span class='font-black text-[#5A3DAA]'>IP</span> <br /> Only local access: <span class='font-black text-[#5A3DAA]'>127.0.0.1</span> <br /> Support LAN other devices access: <span class='font-black text-[#5A3DAA]'>0.0.0.0</span>"
+            "To bind the service of the visitor to which <span class='font-black text-[#1B6FE8]'>IP</span> <br /> Only local access: <span class='font-black text-[#1B6FE8]'>127.0.0.1</span> <br /> Support LAN other devices access: <span class='font-black text-[#1B6FE8]'>0.0.0.0</span>"
         },
         secretKey: {
           label: "Secret Key",
@@ -513,7 +513,7 @@ export default {
           label: "Fallback Timeout Ms",
           requireMessage: "Please enter fallback timeout ms",
           description:
-            "xtcp hole punching time exceeds this time will fall back to using stcp-visitor to establish a connection 单位：<span class='font-black text-[#5A3DAA]'>毫秒</span>"
+            "xtcp hole punching time exceeds this time will fall back to using stcp-visitor to establish a connection 单位：<span class='font-black text-[#1B6FE8]'>毫秒</span>"
         },
         locations: {
           label: "URL Path",

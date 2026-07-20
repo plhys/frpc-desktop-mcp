@@ -56,44 +56,51 @@ export const useAppStore = defineStore("appStore", {
     },
     onListenerAppGithubLastRelease(sd?: false) {
       on(ipcRouters.SYSTEM.getAppGithubLastRelease, data => {
-        const { manual, version } = data;
-        this.lastRelease = version;
-        // tagName相对固定
-        const tagName = this.lastRelease["tag_name"];
-        let lastReleaseVersion = true;
-        if (!tagName) {
-          // new
-          lastReleaseVersion = false;
-        }
-        // 最后版本号
-        const lastVersion = tagName.replace("v", "").toString();
-        const currVersion = pkg.version;
-        lastReleaseVersion = currVersion >= lastVersion;
-        // return false;
-        if (!lastReleaseVersion) {
-          let content = this.lastRelease.body;
-          content = content.replaceAll("\n", "<br/>");
-          ElMessageBox.alert(
-            content,
-            `🎉 发现新版本 ${this.lastRelease.name}`,
-            {
-              showCancelButton: true,
-              cancelButtonText: "关闭",
-              dangerouslyUseHTMLString: true,
-              confirmButtonText: "去下载"
+        try {
+          const { manual, version } = data || {};
+          this.lastRelease = version || null;
+          // 仓库无 release / 网络失败时 version 可能为空，不能直接读字段
+          const tagName = version?.tag_name ? String(version.tag_name) : "";
+          if (!tagName) {
+            if (manual) {
+              ElMessage({
+                message: "暂时无法获取版本信息",
+                type: "warning"
+              });
             }
-          ).then(() => {
-            send(ipcRouters.SYSTEM.openUrl, {
-              url: this.lastRelease["html_url"]
+            return;
+          }
+          const lastVersion = tagName.replace(/^v/i, "");
+          const currVersion = pkg.version;
+          // 简单字符串比较仅作提示；失败也不要影响界面
+          const isUpToDate = String(currVersion) >= String(lastVersion);
+          if (!isUpToDate) {
+            let content = String(version?.body || "有新版本可用");
+            content = content.replaceAll("\n", "<br/>");
+            ElMessageBox.alert(
+              content,
+              `发现新版本 ${version?.name || tagName}`,
+              {
+                showCancelButton: true,
+                cancelButtonText: "关闭",
+                dangerouslyUseHTMLString: true,
+                confirmButtonText: "去下载"
+              }
+            ).then(() => {
+              if (version?.html_url) {
+                send(ipcRouters.SYSTEM.openUrl, {
+                  url: version.html_url
+                });
+              }
             });
-          });
-        } else {
-          if (manual) {
+          } else if (manual) {
             ElMessage({
               message: "当前已是最新版本",
               type: "success"
             });
           }
+        } catch (err) {
+          console.error("checkNewVersion handler failed", err);
         }
       });
     },
@@ -104,9 +111,27 @@ export const useAppStore = defineStore("appStore", {
     },
     onListenerAppLanguage() {
       on(ipcRouters.SERVER.getLanguage, data => {
-        this.language = data;
-        i18n.global.locale = data;
+        this.applyLanguage(data);
       });
+    },
+    /** Composition API 模式下 locale 是 Ref，必须写 .value 才会真正切换界面文案 */
+    applyLanguage(lang: string | null | undefined) {
+      const next =
+        lang === "zh-CN" || lang === "en-US"
+          ? lang
+          : lang
+            ? String(lang)
+            : "zh-CN";
+      this.language = next;
+      // vue-i18n v9+ legacy:false → locale 为 WritableComputedRef / Ref
+      const localeRef = i18n.global.locale as unknown as { value: string } | string;
+      if (localeRef && typeof localeRef === "object" && "value" in localeRef) {
+        localeRef.value = next;
+      } else {
+        // 兜底：万一某版本仍是字符串
+        // @ts-expect-error legacy mode 兼容
+        i18n.global.locale = next;
+      }
     },
     getLanguage() {
       send(ipcRouters.SERVER.getLanguage);

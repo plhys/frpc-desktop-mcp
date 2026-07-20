@@ -88,7 +88,7 @@ const defaultFormData: OpenSourceDesktopServer = {
     launchAtStartup: false,
     silentStartup: false,
     autoConnectOnStartup: false,
-    language: "en-US"
+    language: "zh-CN"
   },
   user: ""
 };
@@ -591,6 +591,8 @@ const handleOpenDataFolder = useDebounceFn(() => {
 }, 300);
 
 const handleSystemLanguageChange = e => {
+  // 先本地立刻切换（vue-i18n locale 必须写 .value），再持久化
+  appStoreStore.applyLanguage(e);
   send(ipcRouters.SERVER.saveLanguage, e);
 };
 
@@ -712,7 +714,7 @@ onUnmounted(() => {
                       <template #reference>
                         <IconifyIconOffline
                           class="text-base"
-                          color="#5A3DAA"
+                          color="#1B6FE8"
                           icon="info"
                         />
                       </template>
@@ -751,15 +753,15 @@ onUnmounted(() => {
                     <el-popover width="300" placement="top" trigger="hover">
                       <template #default>
                         {{ t("config.popover.paramLabel") }}:
-                        <span class="font-black text-[#5A3DAA]"
+                        <span class="font-black text-[#1B6FE8]"
                           >auth.method</span
                         >
                       </template>
                       <template #reference>
-                        <!--                        <IconifyIconOffline class="text-base" color="#5A3DAA" icon="info"/>-->
+                        <!--                        <IconifyIconOffline class="text-base" color="#1B6FE8" icon="info"/>-->
                         <IconifyIconOffline
                           class="text-base"
-                          color="#5A3DAA"
+                          color="#1B6FE8"
                           icon="info"
                         />
                       </template>
@@ -794,14 +796,14 @@ onUnmounted(() => {
                     <el-popover placement="top" trigger="hover" width="300">
                       <template #default>
                         {{ t("config.popover.paramLabel") }}:<span
-                          class="font-black text-[#5A3DAA]"
+                          class="font-black text-[#1B6FE8]"
                           >auth.token</span
                         >
                       </template>
                       <template #reference>
                         <IconifyIconOffline
                           class="text-base"
-                          color="#5A3DAA"
+                          color="#1B6FE8"
                           icon="info"
                         />
                       </template>
@@ -830,7 +832,7 @@ onUnmounted(() => {
                       <template #reference>
                         <IconifyIconOffline
                           class="text-base"
-                          color="#5A3DAA"
+                          color="#1B6FE8"
                           icon="info"
                         />
                       </template>
@@ -855,14 +857,14 @@ onUnmounted(() => {
                     <el-popover placement="top" trigger="hover" width="300">
                       <template #default>
                         {{ t("config.popover.paramLabel") }}:<span
-                          class="font-black text-[#5A3DAA]"
+                          class="font-black text-[#1B6FE8]"
                           >user</span
                         >
                       </template>
                       <template #reference>
                         <IconifyIconOffline
                           class="text-base"
-                          color="#5A3DAA"
+                          color="#1B6FE8"
                           icon="info"
                         />
                       </template>
@@ -886,14 +888,14 @@ onUnmounted(() => {
                     <el-popover width="300" placement="top" trigger="hover">
                       <template #default>
                         {{ t("config.popover.paramLabel") }}:<span
-                          class="font-black text-[#5A3DAA]"
+                          class="font-black text-[#1B6FE8]"
                           >metadatas.token</span
                         >
                       </template>
                       <template #reference>
                         <IconifyIconOffline
                           class="text-base"
-                          color="#5A3DAA"
+                          color="#1B6FE8"
                           icon="info"
                         />
                       </template>
@@ -939,7 +941,7 @@ onUnmounted(() => {
                       <template #reference>
                         <IconifyIconOffline
                           class="text-base"
-                          color="#5A3DAA"
+                          color="#1B6FE8"
                           icon="info"
                         />
                       </template>
@@ -967,14 +969,14 @@ onUnmounted(() => {
                     <el-popover width="300" placement="top" trigger="hover">
                       <template #default>
                         {{ t("config.popover.paramLabel") }}:<span
-                          class="font-black text-[#5A3DAA]"
+                          class="font-black text-[#1B6FE8]"
                           >transport.poolCount</span
                         >
                       </template>
                       <template #reference>
                         <IconifyIconOffline
                           class="text-base"
-                          color="#5A3DAA"
+                          color="#1B6FE8"
                           icon="info"
                         />
                       </template>
@@ -1010,7 +1012,7 @@ onUnmounted(() => {
                       <template #reference>
                         <IconifyIconOffline
                           class="text-base"
-                          color="#5A3DAA"
+                          color="#1B6FE8"
                           icon="info"
                         />
                       </template>
@@ -1056,7 +1058,7 @@ onUnmounted(() => {
                       <template #reference>
                         <IconifyIconOffline
                           class="text-base"
-                          color="#5A3DAA"
+                          color="#1B6FE8"
                           icon="info"
                         />
                       </template>
@@ -1102,7 +1104,7 @@ onUnmounted(() => {
                       <template #reference>
                         <IconifyIconOffline
                           class="text-base"
-                          color="#5A3DAA"
+                          color="#1B6FE8"
                           icon="info"
                         />
                       </template>
@@ -1138,7 +1140,7 @@ onUnmounted(() => {
                       <template #reference>
                         <IconifyIconOffline
                           class="text-base"
-                          color="#5A3DAA"
+                          color="#1B6FE8"
                           icon="info"
                         />
                       </template>
@@ -1175,7 +1177,7 @@ onUnmounted(() => {
                       <template #reference>
                         <IconifyIconOffline
                           class="text-base"
-                          color="#5A3DAA"
+                          color="#1B6FE8"
                           icon="info"
                         />
                       </template>
@@ -1215,7 +1217,7 @@ onUnmounted(() => {
                       <template #reference>
                         <IconifyIconOffline
                           class="text-base"
-                          color="#5A3DAA"
+                          color="#1B6FE8"
                           icon="info"
                         />
                       </template>
@@ -1252,14 +1254,14 @@ onUnmounted(() => {
                     <el-popover width="300" placement="top" trigger="hover">
                       <template #default>
                         {{ t("config.popover.paramLabel") }}:<span
-                          class="font-black text-[#5A3DAA]"
+                          class="font-black text-[#1B6FE8]"
                           >transport.proxyURL</span
                         >
                       </template>
                       <template #reference>
                         <IconifyIconOffline
                           class="text-base"
-                          color="#5A3DAA"
+                          color="#1B6FE8"
                           icon="info"
                         />
                       </template>
@@ -1300,14 +1302,14 @@ onUnmounted(() => {
                       <el-popover width="300" placement="top" trigger="hover">
                         <template #default>
                           {{ t("config.popover.paramLabel") }}:<span
-                            class="font-black text-[#5A3DAA]"
+                            class="font-black text-[#1B6FE8]"
                             >transport.tls.certFile</span
                           >
                         </template>
                         <template #reference>
                           <IconifyIconOffline
                             class="text-base"
-                            color="#5A3DAA"
+                            color="#1B6FE8"
                             icon="info"
                           />
                         </template>
@@ -1349,14 +1351,14 @@ onUnmounted(() => {
                       <el-popover width="300" placement="top" trigger="hover">
                         <template #default>
                           {{ t("config.popover.paramLabel") }}:<span
-                            class="font-black text-[#5A3DAA]"
+                            class="font-black text-[#1B6FE8]"
                             >transport.tls.keyFile</span
                           >
                         </template>
                         <template #reference>
                           <IconifyIconOffline
                             class="text-base"
-                            color="#5A3DAA"
+                            color="#1B6FE8"
                             icon="info"
                           />
                         </template>
@@ -1397,14 +1399,14 @@ onUnmounted(() => {
                       <el-popover width="300" placement="top" trigger="hover">
                         <template #default>
                           {{ t("config.popover.paramLabel") }}:<span
-                            class="font-black text-[#5A3DAA]"
+                            class="font-black text-[#1B6FE8]"
                             >transport.tls.trustedCaFile</span
                           >
                         </template>
                         <template #reference>
                           <IconifyIconOffline
                             class="text-base"
-                            color="#5A3DAA"
+                            color="#1B6FE8"
                             icon="info"
                           />
                         </template>
@@ -1445,14 +1447,14 @@ onUnmounted(() => {
                       <el-popover width="300" placement="top" trigger="hover">
                         <template #default>
                           {{ t("config.popover.paramLabel") }}:<span
-                            class="font-black text-[#5A3DAA]"
+                            class="font-black text-[#1B6FE8]"
                             >transport.tls.serverName</span
                           >
                         </template>
                         <template #reference>
                           <IconifyIconOffline
                             class="text-base"
-                            color="#5A3DAA"
+                            color="#1B6FE8"
                             icon="info"
                           />
                         </template>
@@ -1481,12 +1483,12 @@ onUnmounted(() => {
             <!--                      <template #reference>-->
             <!--                        <IconifyIconOffline-->
             <!--                          class="text-base"-->
-            <!--                          color="#5A3DAA"-->
+            <!--                          color="#1B6FE8"-->
             <!--                          icon="info"-->
             <!--                        />-->
             <!--                      </template>-->
             <!--                      热更新等功能依赖于web界面，<span-->
-            <!--                        class="font-black text-[#5A3DAA]"-->
+            <!--                        class="font-black text-[#1B6FE8]"-->
             <!--                        >不可停用Web</span-->
             <!--                      >-->
             <!--                    </el-popover>-->
@@ -1524,7 +1526,7 @@ onUnmounted(() => {
                       <template #reference>
                         <IconifyIconOffline
                           class="text-base"
-                          color="#5A3DAA"
+                          color="#1B6FE8"
                           icon="info"
                         />
                       </template>
@@ -1592,7 +1594,7 @@ onUnmounted(() => {
                       <template #reference>
                         <IconifyIconOffline
                           class="text-base"
-                          color="#5A3DAA"
+                          color="#1B6FE8"
                           icon="info"
                         />
                       </template>
@@ -1624,7 +1626,7 @@ onUnmounted(() => {
                       <template #reference>
                         <IconifyIconOffline
                           class="text-base"
-                          color="#5A3DAA"
+                          color="#1B6FE8"
                           icon="info"
                         />
                       </template>
@@ -1658,7 +1660,7 @@ onUnmounted(() => {
                       <template #reference>
                         <IconifyIconOffline
                           class="text-base"
-                          color="#5A3DAA"
+                          color="#1B6FE8"
                           icon="info"
                         />
                       </template>

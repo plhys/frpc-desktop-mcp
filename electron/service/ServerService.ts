@@ -307,7 +307,7 @@ ${f}`;
             launchAtStartup: false,
             silentStartup: false,
             autoConnectOnStartup: false,
-            language: "en-US"
+            language: "zh-CN"
           },
           user: ""
         };

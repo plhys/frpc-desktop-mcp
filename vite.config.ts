@@ -15,7 +15,12 @@ const pathResolve = (dir: string): string => {
 
 // https://vitejs.dev/config/
 export default defineConfig(({ command }) => {
-  rmSync("dist-electron", { recursive: true, force: true });
+  // 部分环境会 hook rmSync（进回收站），失败时不阻断构建
+  try {
+    rmSync("dist-electron", { recursive: true, force: true });
+  } catch (err) {
+    console.warn("[vite.config] clean dist-electron skipped:", (err as Error).message);
+  }
 
   const isServe = command === "serve";
   const isBuild = command === "build";
@@ -37,9 +42,12 @@ export default defineConfig(({ command }) => {
           entry: "electron/main/index.ts",
           onstart({ startup }) {
             if (process.env.VSCODE_DEBUG) {
-            } else {
-              startup();
+              return;
             }
+            // WorkBuddy/沙箱常注入 ELECTRON_RUN_AS_NODE=1，
+            // 会让 electron 当 node 跑，app.getPath 直接炸 → 窗口白屏/起不来
+            delete process.env.ELECTRON_RUN_AS_NODE;
+            startup();
           },
           vite: {
             build: {

@@ -8,7 +8,10 @@ const messages = {
 };
 
 const i18n = createI18n({
-  locale: "en-US",
+  legacy: false,
+  // 默认中文；启动后会再被 store 从配置覆盖
+  locale: "zh-CN",
+  fallbackLocale: "en-US",
   messages
 });
 

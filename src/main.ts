@@ -19,25 +19,41 @@ const app = createApp(App);
 app.component("IconifyIconOffline", IconifyIconOffline);
 app.component("IconifyIconOnline", IconifyIconOnline);
 
+// 捕获渲染错误，避免未处理异常把主区直接打白
+app.config.errorHandler = (err, instance, info) => {
+  console.error("[Vue errorHandler]", info, err);
+};
+window.addEventListener("unhandledrejection", event => {
+  console.error("[unhandledrejection]", event.reason);
+});
+
 app
+  .use(pinia)
   .use(i18n)
   .use(router)
   .use(ElementPlus)
-  .use(pinia)
   .mount("#app")
   .$nextTick(() => {
-    const appStoreStore = useAppStore();
-    appStoreStore.onListenerTunnelProcessRunning();
-    appStoreStore.onListenerDownloadedVersion();
-    appStoreStore.onListenerAppGithubLastRelease();
-    appStoreStore.refreshDownloadedVersion();
-    appStoreStore.checkNewVersion(false);
-    appStoreStore.onListenerAppLanguage();
-    appStoreStore.getLanguage();
+    try {
+      const appStoreStore = useAppStore();
+      appStoreStore.onListenerTunnelProcessRunning();
+      appStoreStore.onListenerDownloadedVersion();
+      appStoreStore.onListenerAppGithubLastRelease();
+      appStoreStore.refreshDownloadedVersion();
+      // 版本检查失败不能影响主界面
+      try {
+        appStoreStore.checkNewVersion(false);
+      } catch (e) {
+        console.error("checkNewVersion failed", e);
+      }
+      appStoreStore.onListenerAppLanguage();
+      appStoreStore.getLanguage();
 
-    const systemUsageStore = useSystemUsageStore();
-    systemUsageStore.onListenerSystemUsage();
-
-    postMessage({ payload: "removeLoading" }, "*");
-  })
-  .then(r => {});
+      const systemUsageStore = useSystemUsageStore();
+      systemUsageStore.onListenerSystemUsage();
+    } catch (e) {
+      console.error("app bootstrap failed", e);
+    } finally {
+      postMessage({ payload: "removeLoading" }, "*");
+    }
+  });
