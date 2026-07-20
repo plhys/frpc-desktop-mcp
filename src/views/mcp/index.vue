@@ -444,7 +444,7 @@ const config = reactive<McpConfigForm>({
     "systeminfo",
     "timeout"
   ],
-  autoPublicExpose: false,
+  autoPublicExpose: true,
   remotePort: 18000,
   publicHost: "",
   transportMode: "streamable"

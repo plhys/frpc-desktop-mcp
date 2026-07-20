@@ -36,6 +36,8 @@ interface McpConfig {
   allowedCommands: string[];
   /** 启动 MCP 时自动创建/启用公网暴露代理 */
   autoPublicExpose: boolean;
+  /** 配置 schema 版本，用于一次性升级迁移 */
+  schemaVersion?: number;
   /**
    * 公网映射端口（云端访问用）。
    * 0 表示跟随本地 MCP 端口；默认 18000，避免很多服务端不允许 8000。
@@ -136,8 +138,10 @@ class McpService {
       "systeminfo",
       "timeout"
     ],
-    // 默认不自动公网暴露，需要时在 GUI 手动打开
-    autoPublicExpose: false,
+    // 默认自动公网暴露，启动 MCP 即给出云端可连地址（便利优先）
+    autoPublicExpose: true,
+    // 配置 schema 版本（>=2 表示已迁移到自动暴露默认开）
+    schemaVersion: 2,
     remotePort: DEFAULT_REMOTE_PORT,
     publicHost: "",
     // 默认只开新版 Streamable HTTP，旧 SSE 需用户显式开启
@@ -483,6 +487,12 @@ class McpService {
           migratedRemotePort = true;
         }
         this._config = { ...this._config, ...parsed };
+        // 便利优先：从加固默认(false)升级时，自动恢复公网自动暴露为开（仅一次）
+        if (parsed.schemaVersion === undefined) {
+          this._config.autoPublicExpose = true;
+          this._config.schemaVersion = 2;
+          this._saveConfig();
+        }
         // 旧配置无 transportMode 时默认仅新版；非法值归一化
         this._config.transportMode = this._normalizeTransportMode(
           this._config.transportMode
